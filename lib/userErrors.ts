@@ -27,8 +27,11 @@ const PATTERNS: Array<{ test: RegExp; key: string }> = [
   },
   { test: /redirect url|redirect_uri|oauth.*cancel|access_denied|întrerupt|cancelled/i, key: 'errors.googleInterrupted' },
   { test: /EXPO_PUBLIC_SUPABASE|necesită Supabase|vezi README|nu este configurat|isn't available/i, key: 'errors.googleUnavailable' },
-  { test: /row.level.security|permission denied|violates|permisiunea/i, key: 'errors.permission' },
-  { test: /rate.?limit|too many requests|Prea multe/i, key: 'errors.rateLimit' },
+  { test: /row.level.security|permission denied|violates|permisiunea|account deactivated/i, key: 'errors.permission' },
+  {
+    test: /rate.?limit|rate limit exceeded|too many requests|Prea multe|429/i,
+    key: 'errors.rateLimit',
+  },
 ];
 
 export function toUserError(error: unknown, fallback?: string): string {

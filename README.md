@@ -118,6 +118,13 @@ curl -X POST "$env:EXPO_PUBLIC_SUPABASE_URL/functions/v1/stats-email" -H "x-stat
    `update profiles set roles = array['user','admin'] where email = 'you@example.com';`
    Rolurile și entitlement-urile se editează din panoul Admin → Roles.
    Accesul UI/API se controlează prin **entitlements** acțiune-cu-acțiune (`lib/entitlements.ts`).
+10. **Abuse protection** (migrare `022_abuse_protection.sql` + `supabase/config.toml`):
+    - DB rate limits: max 5 listing creates / hour, 30 messages / minute, 10 conversation starts / hour (per user).
+    - RLS blocks deactivated writers; conversation inserts must match the listing’s real seller + active organic listing.
+    - Anon role cannot select `profiles.email` / `phone` / `phone_verified_at`.
+    - Sync hosted Auth settings with local config: Dashboard → **Authentication** → **Rate Limits** → sign-in/sign-up **10 / 5 min / IP**; email send minimum interval **60s**.
+    - CAPTCHA is off for now. Next anti-farming step when ready: enable email confirmations (`enable_confirmations`) and/or Cloudflare Turnstile in Dashboard → Auth → Bot and Abuse Protection.
+    - After pulling edge changes, redeploy: `npx supabase functions deploy delete-account` and `npx supabase functions deploy stats-email --no-verify-jwt`.
 
 ## Deploy web (Vercel)
 

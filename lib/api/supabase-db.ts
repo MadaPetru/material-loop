@@ -40,6 +40,8 @@ import {
   mapListing,
   mapPhoto,
   mapProfile,
+  PROFILE_FULL_SELECT,
+  PROFILE_PUBLIC_SELECT,
   toEwkt,
   type DbListing,
   type DbPhoto,
@@ -105,7 +107,11 @@ function avatarFromUser(user: User): string | null {
 }
 
 async function fetchProfile(userId: string): Promise<Profile | null> {
-  const { data, error } = await client().from('profiles').select('*').eq('id', userId).maybeSingle();
+  const { data, error } = await client()
+    .from('profiles')
+    .select(PROFILE_FULL_SELECT)
+    .eq('id', userId)
+    .maybeSingle();
   if (error) throw new Error(error.message);
   return data ? mapProfile(data as DbProfile) : null;
 }
@@ -128,7 +134,7 @@ async function ensureProfile(userId: string, email: string, displayName?: string
         .from('profiles')
         .update(patch)
         .eq('id', userId)
-        .select('*')
+        .select(PROFILE_FULL_SELECT)
         .single();
       if (error) throw new Error(error.message);
       return mapProfile(data as DbProfile);
@@ -154,7 +160,11 @@ async function ensureProfile(userId: string, email: string, displayName?: string
     completed_sales: 0,
   };
 
-  const { data, error } = await client().from('profiles').insert(row).select('*').single();
+  const { data, error } = await client()
+    .from('profiles')
+    .insert(row)
+    .select(PROFILE_FULL_SELECT)
+    .single();
   if (error) throw new Error(error.message);
   return mapProfile(data as DbProfile);
 }
@@ -182,7 +192,10 @@ async function photosForListings(listingIds: string[]) {
 async function profilesByIds(ids: string[]) {
   const unique = [...new Set(ids.filter(Boolean))];
   if (!unique.length) return new Map<string, Profile>();
-  const { data, error } = await client().from('profiles').select('*').in('id', unique);
+  const { data, error } = await client()
+    .from('profiles')
+    .select(PROFILE_PUBLIC_SELECT)
+    .in('id', unique);
   if (error) throw new Error(error.message);
   const map = new Map<string, Profile>();
   for (const row of (data ?? []) as DbProfile[]) {
@@ -288,7 +301,7 @@ export const supabaseDb = {
       .from('profiles')
       .update(update)
       .eq('id', userId)
-      .select('*')
+      .select(PROFILE_FULL_SELECT)
       .single();
     if (error) throw new Error(error.message);
     return mapProfile(data as DbProfile);
@@ -304,7 +317,7 @@ export const supabaseDb = {
     await this.requireEntitlement('admin.users.read');
     const { data, error } = await client()
       .from('profiles')
-      .select('*')
+      .select(PROFILE_FULL_SELECT)
       .order('created_at', { ascending: false });
     if (error) throw new Error(error.message);
     return ((data ?? []) as DbProfile[]).map(mapProfile);
@@ -434,7 +447,7 @@ export const supabaseDb = {
       .from('profiles')
       .update(update)
       .eq('id', targetUserId)
-      .select('*')
+      .select(PROFILE_FULL_SELECT)
       .single();
     if (error) throw new Error(error.message);
     return mapProfile(data as DbProfile);
@@ -654,7 +667,7 @@ export const supabaseDb = {
         phone_verified_at: new Date().toISOString(),
       })
       .eq('id', userId)
-      .select('*')
+      .select(PROFILE_FULL_SELECT)
       .single();
     if (updateError) throw new Error(updateError.message);
     return mapProfile(row as DbProfile);
@@ -670,7 +683,7 @@ export const supabaseDb = {
       .from('profiles')
       .update({ phone: null, phone_verified_at: null })
       .eq('id', userId)
-      .select('*')
+      .select(PROFILE_FULL_SELECT)
       .single();
     if (error) throw new Error(error.message);
     return mapProfile(row as DbProfile);
@@ -710,7 +723,17 @@ export const supabaseDb = {
   },
 
   async getProfile(userId: string) {
-    return fetchProfile(userId);
+    const me = await this.getSession();
+    if (me?.id === userId || hasEntitlement(me, 'admin.users.read')) {
+      return fetchProfile(userId);
+    }
+    const { data, error } = await client()
+      .from('profiles')
+      .select(PROFILE_PUBLIC_SELECT)
+      .eq('id', userId)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    return data ? mapProfile(data as DbProfile) : null;
   },
 
   async search(filters: SearchFilters = {}) {
@@ -1034,7 +1057,11 @@ export const supabaseDb = {
               .select('title, category_id, subcategory_id')
               .eq('id', conversation.listingId)
               .maybeSingle(),
-            client().from('profiles').select('*').eq('id', otherId).maybeSingle(),
+            client()
+              .from('profiles')
+              .select(PROFILE_PUBLIC_SELECT)
+              .eq('id', otherId)
+              .maybeSingle(),
             client()
               .from('messages')
               .select('body, sender_id')
@@ -1086,7 +1113,11 @@ export const supabaseDb = {
           .select('title, category_id, subcategory_id')
           .eq('id', conversation.listingId)
           .maybeSingle(),
-        client().from('profiles').select('*').eq('id', otherId).maybeSingle(),
+        client()
+          .from('profiles')
+          .select(PROFILE_PUBLIC_SELECT)
+          .eq('id', otherId)
+          .maybeSingle(),
         client()
           .from('messages')
           .select('body, sender_id')

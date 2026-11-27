@@ -1,11 +1,10 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
+import { corsHeadersFor } from '../_shared/cors.ts';
+import { checkEdgeRateLimit, clientIp } from '../_shared/rateLimit.ts';
 
 Deno.serve(async (req) => {
+  const corsHeaders = corsHeadersFor(req);
+
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
@@ -16,6 +15,19 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ error: 'Missing authorization' }), {
         status: 401,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    const ip = clientIp(req);
+    const ipLimit = checkEdgeRateLimit(`delete-account:ip:${ip}`, 10, 60 * 60 * 1000);
+    if (!ipLimit.ok) {
+      return new Response(JSON.stringify({ error: 'rate limit exceeded' }), {
+        status: 429,
+        headers: {
+          ...corsHeaders,
+          'Content-Type': 'application/json',
+          'Retry-After': String(ipLimit.retryAfterSec),
+        },
       });
     }
 
@@ -35,6 +47,18 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ error: 'Unauthorized' }), {
         status: 401,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    const userLimit = checkEdgeRateLimit(`delete-account:user:${user.id}`, 3, 60 * 60 * 1000);
+    if (!userLimit.ok) {
+      return new Response(JSON.stringify({ error: 'rate limit exceeded' }), {
+        status: 429,
+        headers: {
+          ...corsHeaders,
+          'Content-Type': 'application/json',
+          'Retry-After': String(userLimit.retryAfterSec),
+        },
       });
     }
 

@@ -1,16 +1,12 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
+import { corsHeadersFor } from '../_shared/cors.ts';
+import { checkEdgeRateLimit, clientIp } from '../_shared/rateLimit.ts';
 
 /**
  * Weekly MaterialLoop stats → personal WhatsApp via CallMeBot (free, no SMTP).
  * Setup: https://www.callmebot.com/blog/free-api-whatsapp-messages/
  * Secrets: STATS_CRON_SECRET (or STATS_EMAIL_CRON_SECRET), CALLMEBOT_PHONE, CALLMEBOT_APIKEY
  */
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers':
-    'authorization, x-client-info, apikey, content-type, x-stats-cron-secret',
-};
 
 const COUNTIES_TOTAL = 42;
 
@@ -118,11 +114,26 @@ async function sendWhatsApp(text: string) {
 }
 
 Deno.serve(async (req) => {
+  const corsHeaders = corsHeadersFor(req);
+
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
 
   try {
+    const ip = clientIp(req);
+    const limit = checkEdgeRateLimit(`stats-email:ip:${ip}`, 2, 60 * 60 * 1000);
+    if (!limit.ok) {
+      return new Response(JSON.stringify({ error: 'rate limit exceeded' }), {
+        status: 429,
+        headers: {
+          ...corsHeaders,
+          'Content-Type': 'application/json',
+          'Retry-After': String(limit.retryAfterSec),
+        },
+      });
+    }
+
     if (!authorize(req)) {
       return new Response(JSON.stringify({ error: 'Unauthorized' }), {
         status: 401,

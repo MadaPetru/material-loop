@@ -12,16 +12,23 @@ import type {
   Profile,
 } from '@/lib/types';
 
+/** Public-safe profile columns (no email / phone). Use for other users. */
+export const PROFILE_PUBLIC_SELECT =
+  'id, display_name, avatar_url, account_type, roles, city_id, bio, location, seller_rating, rating_count, completed_sales, created_at, deactivated_at, is_seed';
+
+/** Full profile including contact fields (self / admin only). */
+export const PROFILE_FULL_SELECT = `${PROFILE_PUBLIC_SELECT}, email, phone, phone_verified_at`;
+
 export type DbProfile = {
   id: string;
-  email: string;
+  email?: string | null;
   display_name: string;
   avatar_url: string | null;
   account_type: Profile['accountType'];
   roles: string[] | null;
   city_id: string | null;
-  phone: string | null;
-  phone_verified_at: string | null;
+  phone?: string | null;
+  phone_verified_at?: string | null;
   bio: string | null;
   location?: unknown;
   seller_rating: number | null;
@@ -98,13 +105,13 @@ export function mapProfile(row: DbProfile): Profile {
   const point = parseGeoPoint(row.location);
   return {
     id: row.id,
-    email: row.email,
+    email: row.email ?? '',
     displayName: row.display_name,
     avatarUrl: row.avatar_url,
     accountType: row.account_type,
     roles: parseRolesInput(row.roles),
     cityId: row.city_id,
-    phone: row.phone,
+    phone: row.phone ?? null,
     phoneVerifiedAt: row.phone_verified_at ?? null,
     bio: row.bio,
     lat: point?.lat ?? city?.lat ?? null,
