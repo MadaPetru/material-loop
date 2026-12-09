@@ -163,15 +163,54 @@ set provider = 'resend',
 where id = 1;
 ```
 
-## Deploy web (Vercel)
+## Deploy web (Vercel) — Preview → Production
 
-Supabase găzduiește Auth/DB; UI-ul Expo web se publică pe Vercel.
+Supabase găzduiește Auth/DB; UI-ul Expo web se publică pe Vercel. Repo-ul e deja legat de GitHub (`MadaPetru/material-loop`); **nu** duplica `vercel deploy` în GitHub Actions — Vercel face Preview + Production din Git.
 
-1. În Vercel → Project → Settings → Environment Variables, setează:
+### Flux recomandat (best practice)
+
+1. **Local** — `npx expo start --web` / `npm run typecheck`
+2. **Preview** — deschide un **Pull Request** (sau `git push` pe un branch ≠ `main`). Vercel creează un URL de tip `https://material-loop-….vercel.app`. Testezi acolo.
+3. **CI** — GitHub Action `CI` rulează `npm run typecheck` pe PR (vezi `.github/workflows/ci.yml`).
+4. **Production** — după ce Preview e OK, **merge pe `main`**. Vercel promovează automat pe `materialloop.website` / `materialloop.vercel.app`.
+
+Alternativ, Preview din CLI (fără `--prod`):
+
+```bash
+npx vercel
+```
+
+Production doar când ești gata:
+
+```bash
+npx vercel --prod
+```
+
+### Checklist Vercel (recomandări dashboard)
+
+1. **Speed Insights** — activat în cod (`@vercel/speed-insights` + `VercelInsights`). În dashboard: Project → **Speed Insights** → Enable (dacă apare încă recomandarea).
+2. **Web Analytics** — deja în app (`@vercel/analytics`); confirmă Enable în Project → **Analytics**.
+3. **Deployment Protection** (recomandat pentru Preview): Settings → **Deployment Protection** → Standard Protection / Vercel Authentication pe **Preview**, ca URL-urile de PR să nu fie publice fără login Vercel.
+4. Environment Variables (Preview **și** Production):
    - `EXPO_PUBLIC_SUPABASE_URL`
    - `EXPO_PUBLIC_SUPABASE_ANON_KEY`
-2. Deploy: `npx vercel --prod` (sau conectează repo-ul în dashboard).
-3. În Supabase → Authentication → URL Configuration, adaugă originile din Google Console la Redirect URLs (vezi secțiunea Google Sign-In).
+
+### Auth pe Preview URLs
+
+În Supabase Dashboard → Authentication → URL Configuration, adaugă (wildcard):
+
+- `https://*-madapetrus-projects.vercel.app/**`
+- `https://material-loop-*-madapetrus-projects.vercel.app/**`
+
+Aceleași pattern-uri sunt în `supabase/config.toml` (`additional_redirect_urls`). După schimbarea Edge CORS, redeploy:
+
+```bash
+npx supabase functions deploy delete-account
+npx supabase functions deploy stats-email --no-verify-jwt
+npx supabase functions deploy notify-new-listing --no-verify-jwt
+```
+
+Google OAuth: Console Google nu acceptă wildcard ușor pe redirect URIs — pe Preview poți testa cu email/parolă, sau adaugi manual URL-ul Preview ca Authorized origin când e nevoie.
 
 Build local: `npm run export:web` → folder `dist/`.
 
@@ -233,6 +272,8 @@ După ce le configurezi în Supabase, spune-mi doar: „Google e activ în Supab
    - **Redirect URLs** (adaugă toate):
      - `http://localhost:8081/**`
      - `https://materialloop.vercel.app/**`
+     - `https://*-madapetrus-projects.vercel.app/**` (Preview / PR)
+     - `https://material-loop-*-madapetrus-projects.vercel.app/**`
      - `https://materialloop.website/**`
      - `https://www.materialloop.website/**`
      - `materialloop://**`

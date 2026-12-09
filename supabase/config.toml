@@ -167,6 +167,11 @@ additional_redirect_urls = [
   "http://localhost:8081/**",
   "https://materialloop.vercel.app",
   "https://materialloop.vercel.app/**",
+  # Vercel Preview / branch deployments (PR URLs)
+  "https://material-loop-*-madapetrus-projects.vercel.app",
+  "https://material-loop-*-madapetrus-projects.vercel.app/**",
+  "https://*-madapetrus-projects.vercel.app",
+  "https://*-madapetrus-projects.vercel.app/**",
   "https://materialloop.website",
   "https://materialloop.website/**",
   "https://www.materialloop.website",

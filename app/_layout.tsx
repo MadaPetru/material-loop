@@ -15,6 +15,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import 'react-native-reanimated';
 import '@/lib/cryptoPolyfill';
+import { VercelInsights } from '@/components/analytics/VercelInsights';
 import { AuthDeepLinkHandler } from '@/components/auth/AuthDeepLinkHandler';
 import { CookieConsentBanner } from '@/components/legal/CookieConsentBanner';
 import { PushBootstrap } from '@/components/notifications/PushBootstrap';
@@ -24,7 +25,6 @@ import { LocaleProvider, useLocale } from '@/contexts/LocaleContext';
 import { UnreadMessagesProvider } from '@/contexts/UnreadMessagesContext';
 import '@/lib/auth/oauth';
 import { colors } from '@/lib/theme';
-import { Analytics } from '@vercel/analytics/react';
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -64,7 +64,7 @@ export default function RootLayout() {
               <PushBootstrap />
               <RootNavigator />
               <CookieConsentBanner />
-              <Analytics />
+              <VercelInsights />
             </UnreadMessagesProvider>
           </AuthProvider>
         </ConsentProvider>
