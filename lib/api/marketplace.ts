@@ -1,7 +1,7 @@
 import { IS_DEMO } from '@/lib/config';
 import { demoDb } from './demo-db';
 import { supabaseDb } from './supabase-db';
-import type { ListingDraft, Profile, SearchFilters, UserRole } from '@/lib/types';
+import type { EmailSendAnalytics, ListingDraft, Profile, SearchFilters, UserRole } from '@/lib/types';
 
 const api = IS_DEMO ? demoDb : supabaseDb;
 
@@ -52,6 +52,7 @@ export const marketplace = {
     patch: { roles?: UserRole[]; deactivated?: boolean },
   ) => api.adminUpdateUser(targetUserId, patch),
   adminGetAnalytics: () => api.adminGetAnalytics(),
+  adminGetEmailAnalytics: () => api.adminGetEmailAnalytics() as Promise<EmailSendAnalytics>,
   listMarketingAds: () => api.listMarketingAds(),
   upsertMarketingAd: (input: {
     id?: string;

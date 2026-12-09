@@ -27,6 +27,9 @@ import { getSupabase } from '@/lib/supabase';
 import type {
   AdminAnalytics,
   ConversationWithMeta,
+  EmailSendAnalytics,
+  EmailSendRecentRow,
+  EmailSendSourceStat,
   ListingDraft,
   ListingStatus,
   MarketingAd,
@@ -95,6 +98,93 @@ function triggerListingAreaAlert(listingId: string) {
     .catch(() => {
       /* queue + cron still process the job */
     });
+}
+
+function emptyEmailAnalytics(): EmailSendAnalytics {
+  const now = new Date();
+  const dayKey = now.toISOString().slice(0, 10);
+  const monthKey = now.toISOString().slice(0, 7);
+  return {
+    provider: 'resend',
+    fromEmail: 'MaterialLoop <mada.petru@digitalexplorer.ro>',
+    notes: 'Rulează migrarea 026 pentru statistici live.',
+    dayLimit: 80,
+    monthLimit: 2800,
+    maxPerListing: 40,
+    maxPerUserPerDay: 5,
+    dayKey,
+    monthKey,
+    daySent: 0,
+    monthSent: 0,
+    dayRemaining: 80,
+    monthRemaining: 2800,
+    emailTotal: 0,
+    pushTotal: 0,
+    emailToday: 0,
+    pushToday: 0,
+    emailLast7Days: 0,
+    pushLast7Days: 0,
+    pendingJobs: 0,
+    failedJobs: 0,
+    bySource: [],
+    recent: [],
+    updatedAt: null,
+  };
+}
+
+function mapEmailAnalytics(raw: unknown): EmailSendAnalytics {
+  const empty = emptyEmailAnalytics();
+  if (!raw || typeof raw !== 'object') return empty;
+  const row = raw as Record<string, unknown>;
+  const bySourceRaw = Array.isArray(row.bySource) ? row.bySource : [];
+  const recentRaw = Array.isArray(row.recent) ? row.recent : [];
+  const bySource: EmailSendSourceStat[] = bySourceRaw.map((item) => {
+    const s = (item ?? {}) as Record<string, unknown>;
+    return {
+      source: String(s.source ?? 'unknown'),
+      channel: String(s.channel ?? 'email'),
+      sendCount: Number(s.send_count ?? s.sendCount ?? 0),
+    };
+  });
+  const recent: EmailSendRecentRow[] = recentRaw.map((item) => {
+    const s = (item ?? {}) as Record<string, unknown>;
+    return {
+      id: Number(s.id ?? 0),
+      listingId: String(s.listing_id ?? s.listingId ?? ''),
+      userId: String(s.user_id ?? s.userId ?? ''),
+      channel: String(s.channel ?? 'email'),
+      source: String(s.source ?? 'listing_area_alert'),
+      createdAt: String(s.created_at ?? s.createdAt ?? ''),
+      listingTitle: (s.listing_title ?? s.listingTitle ?? null) as string | null,
+      recipientName: (s.recipient_name ?? s.recipientName ?? null) as string | null,
+    };
+  });
+  return {
+    provider: String(row.provider ?? empty.provider),
+    fromEmail: String(row.fromEmail ?? empty.fromEmail),
+    notes: String(row.notes ?? empty.notes),
+    dayLimit: Number(row.dayLimit ?? empty.dayLimit),
+    monthLimit: Number(row.monthLimit ?? empty.monthLimit),
+    maxPerListing: Number(row.maxPerListing ?? empty.maxPerListing),
+    maxPerUserPerDay: Number(row.maxPerUserPerDay ?? empty.maxPerUserPerDay),
+    dayKey: String(row.dayKey ?? empty.dayKey),
+    monthKey: String(row.monthKey ?? empty.monthKey),
+    daySent: Number(row.daySent ?? 0),
+    monthSent: Number(row.monthSent ?? 0),
+    dayRemaining: Number(row.dayRemaining ?? empty.dayRemaining),
+    monthRemaining: Number(row.monthRemaining ?? empty.monthRemaining),
+    emailTotal: Number(row.emailTotal ?? 0),
+    pushTotal: Number(row.pushTotal ?? 0),
+    emailToday: Number(row.emailToday ?? 0),
+    pushToday: Number(row.pushToday ?? 0),
+    emailLast7Days: Number(row.emailLast7Days ?? 0),
+    pushLast7Days: Number(row.pushLast7Days ?? 0),
+    pendingJobs: Number(row.pendingJobs ?? 0),
+    failedJobs: Number(row.failedJobs ?? 0),
+    bySource,
+    recent,
+    updatedAt: (row.updatedAt as string | null) ?? null,
+  };
 }
 
 /** Scrub profile + hide listings when the Edge Function is unavailable. */
@@ -690,6 +780,24 @@ export const supabaseDb = {
     }
     const { error } = await client().from('marketing_ads').delete().eq('id', adId);
     if (error) throw new Error(error.message);
+  },
+
+  async adminGetEmailAnalytics(): Promise<EmailSendAnalytics> {
+    const me = await this.getSession();
+    assertAnyEntitlement(me, [
+      'admin.analytics',
+      'admin.panel',
+      'marketing.panel',
+      'marketing.email',
+    ]);
+    const { data, error } = await client().rpc('get_email_send_analytics');
+    if (error) {
+      if (/get_email_send_analytics|PGRST|schema cache|does not exist|42883/i.test(error.message)) {
+        return emptyEmailAnalytics();
+      }
+      throw new Error(error.message);
+    }
+    return mapEmailAnalytics(data);
   },
 
   async adminGetAnalytics(): Promise<AdminAnalytics> {

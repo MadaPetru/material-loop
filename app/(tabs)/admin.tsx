@@ -33,7 +33,13 @@ import { clampPage, DEFAULT_PAGE_SIZE, pageCount, slicePage } from '@/lib/listPa
 import { toUserError } from '@/lib/userErrors';
 import { colors, fonts, layout, radii, spacing } from '@/lib/theme';
 import { useResponsive } from '@/lib/useResponsive';
-import type { AdminAnalytics, MarketingAd, Profile, RoleDefinition } from '@/lib/types';
+import type {
+  AdminAnalytics,
+  EmailSendAnalytics,
+  MarketingAd,
+  Profile,
+  RoleDefinition,
+} from '@/lib/types';
 
 type AdminSection = 'users' | 'roles' | 'marketing';
 type DraftStatusFilter = 'all' | 'active' | 'inactive';
@@ -70,6 +76,11 @@ export default function AdminScreen() {
   const canMarketingAdsWrite = can('marketing.ads.write');
   const canMarketingAdsDelete = can('marketing.ads.delete');
   const canOutreach = can('marketing.email') || can('admin.users.email');
+  const canSeeEmailAnalytics =
+    can('admin.analytics') ||
+    can('admin.panel') ||
+    can('marketing.panel') ||
+    can('marketing.email');
 
   const sections = useMemo(() => {
     const list: AdminSection[] = [];
@@ -84,6 +95,7 @@ export default function AdminScreen() {
   const [roles, setRoles] = useState<RoleDefinition[]>([]);
   const [ads, setAds] = useState<MarketingAd[]>([]);
   const [analytics, setAnalytics] = useState<AdminAnalytics | null>(null);
+  const [emailAnalytics, setEmailAnalytics] = useState<EmailSendAnalytics | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
@@ -146,6 +158,15 @@ export default function AdminScreen() {
       }
       const stats = canSeeAnalytics ? await marketplace.adminGetAnalytics() : null;
       setAnalytics(stats);
+      if (canSeeEmailAnalytics) {
+        try {
+          setEmailAnalytics(await marketplace.adminGetEmailAnalytics());
+        } catch {
+          setEmailAnalytics(null);
+        }
+      } else {
+        setEmailAnalytics(null);
+      }
       if (canMarketing) {
         try {
           setAds(await marketplace.listMarketingAds());
@@ -160,7 +181,15 @@ export default function AdminScreen() {
     } finally {
       setLoading(false);
     }
-  }, [allowed, canReadUsers, canOutreach, canSeeAnalytics, canMarketing, refresh]);
+  }, [
+    allowed,
+    canReadUsers,
+    canOutreach,
+    canSeeAnalytics,
+    canSeeEmailAnalytics,
+    canMarketing,
+    refresh,
+  ]);
 
   useFocusEffect(
     useCallback(() => {
@@ -561,7 +590,14 @@ export default function AdminScreen() {
             <Stat label={t('admin.statSoldSeed')} value={String(analytics.listingsSoldSeed)} />
             <Stat label={t('admin.statGivenAwaySeed')} value={String(analytics.listingsGivenAwaySeed)} />
           </View>
+          {canSeeEmailAnalytics && emailAnalytics ? (
+            <EmailAnalyticsPanel analytics={emailAnalytics} />
+          ) : null}
         </View>
+      ) : null}
+
+      {activeSection === 'users' && !canSeeAnalytics && canSeeEmailAnalytics && emailAnalytics ? (
+        <EmailAnalyticsPanel analytics={emailAnalytics} />
       ) : null}
 
       {activeSection === 'users' ? (
@@ -631,6 +667,10 @@ export default function AdminScreen() {
             style={styles.search}
           />
         </>
+      ) : null}
+
+      {activeSection === 'marketing' && canSeeEmailAnalytics && emailAnalytics ? (
+        <EmailAnalyticsPanel analytics={emailAnalytics} />
       ) : null}
 
       {activeSection === 'marketing' ? (
@@ -1367,6 +1407,91 @@ function Stat({ label, value }: { label: string; value: string }) {
     <View style={styles.stat}>
       <Text style={styles.statValue}>{value}</Text>
       <Text style={styles.statLabel}>{label}</Text>
+    </View>
+  );
+}
+
+function EmailAnalyticsPanel({ analytics }: { analytics: EmailSendAnalytics }) {
+  const { t } = useLocale();
+  const sourceLabel = (source: string) => {
+    if (source === 'listing_area_alert') return t('admin.emailSourceListingAlert');
+    if (source.startsWith('holiday_')) return t('admin.emailSourceHoliday');
+    return source;
+  };
+
+  return (
+    <View style={{ gap: spacing.sm, marginTop: spacing.md, marginBottom: spacing.sm }}>
+      <Text style={styles.sectionTight}>{t('admin.emailAnalyticsSection')}</Text>
+      <Text style={styles.hint}>{t('admin.emailAnalyticsHint')}</Text>
+      <View style={styles.card}>
+        <Text style={styles.meta}>{t('admin.emailProvider')}</Text>
+        <Text style={styles.name}>{analytics.provider}</Text>
+        <Text style={[styles.meta, { marginTop: spacing.sm }]}>{t('admin.emailFrom')}</Text>
+        <Text style={styles.entitlements}>{analytics.fromEmail}</Text>
+        {analytics.notes ? <Text style={styles.systemHint}>{analytics.notes}</Text> : null}
+      </View>
+      <Text style={styles.sectionTight}>{t('admin.emailQuotaSection')}</Text>
+      <View style={styles.stats}>
+        <Stat
+          label={t('admin.emailDaySent')}
+          value={`${analytics.daySent}/${analytics.dayLimit}`}
+        />
+        <Stat label={t('admin.emailDayLeft')} value={String(analytics.dayRemaining)} />
+        <Stat
+          label={t('admin.emailMonthSent')}
+          value={`${analytics.monthSent}/${analytics.monthLimit}`}
+        />
+        <Stat label={t('admin.emailMonthLeft')} value={String(analytics.monthRemaining)} />
+      </View>
+      <Text style={styles.sectionTight}>{t('admin.emailVolumeSection')}</Text>
+      <View style={styles.stats}>
+        <Stat label={t('admin.emailToday')} value={String(analytics.emailToday)} />
+        <Stat label={t('admin.pushToday')} value={String(analytics.pushToday)} />
+        <Stat label={t('admin.emailLast7Days')} value={String(analytics.emailLast7Days)} />
+        <Stat label={t('admin.pushLast7Days')} value={String(analytics.pushLast7Days)} />
+        <Stat label={t('admin.emailTotal')} value={String(analytics.emailTotal)} />
+        <Stat label={t('admin.pushTotal')} value={String(analytics.pushTotal)} />
+        <Stat label={t('admin.emailPendingJobs')} value={String(analytics.pendingJobs)} />
+        <Stat label={t('admin.emailFailedJobs')} value={String(analytics.failedJobs)} />
+      </View>
+      {analytics.bySource.length ? (
+        <>
+          <Text style={styles.sectionTight}>{t('admin.emailBySourceSection')}</Text>
+          {analytics.bySource.map((row) => (
+            <View key={`${row.source}:${row.channel}`} style={styles.card}>
+              <Text style={styles.name}>{sourceLabel(row.source)}</Text>
+              <Text style={styles.meta}>
+                {row.channel === 'push' ? t('admin.channelPush') : t('admin.channelEmail')}
+                {' · '}
+                {t('admin.emailSendCount', { count: String(row.sendCount) })}
+              </Text>
+            </View>
+          ))}
+        </>
+      ) : null}
+      {analytics.recent.length ? (
+        <>
+          <Text style={styles.sectionTight}>{t('admin.emailRecentSection')}</Text>
+          {analytics.recent.map((row) => (
+            <View key={`${row.id}:${row.channel}`} style={styles.card}>
+              <Text style={styles.name} numberOfLines={1}>
+                {row.listingTitle || t('admin.emailUnknownListing')}
+              </Text>
+              <Text style={styles.meta}>
+                {row.channel === 'push' ? t('admin.channelPush') : t('admin.channelEmail')}
+                {' · '}
+                {sourceLabel(row.source)}
+                {row.recipientName ? ` · ${row.recipientName}` : ''}
+              </Text>
+              <Text style={styles.systemHint}>
+                {row.createdAt ? new Date(row.createdAt).toLocaleString() : '—'}
+              </Text>
+            </View>
+          ))}
+        </>
+      ) : (
+        <Text style={styles.hint}>{t('admin.emailNoRecent')}</Text>
+      )}
     </View>
   );
 }

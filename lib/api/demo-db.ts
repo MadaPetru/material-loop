@@ -27,6 +27,7 @@ import type {
   ChatMessage,
   Conversation,
   ConversationWithMeta,
+  EmailSendAnalytics,
   Favorite,
   Listing,
   ListingDraft,
@@ -461,6 +462,46 @@ export const demoDb = {
     state.profiles[idx] = next;
     await save();
     return next;
+  },
+
+  async adminGetEmailAnalytics(): Promise<EmailSendAnalytics> {
+    const me = await this.getSession();
+    assertAnyEntitlement(me, [
+      'admin.analytics',
+      'admin.panel',
+      'marketing.panel',
+      'marketing.email',
+    ]);
+    const now = new Date();
+    return {
+      provider: 'resend',
+      fromEmail: 'MaterialLoop <mada.petru@digitalexplorer.ro>',
+      notes: 'Demo — fără trimiteri reale SMTP.',
+      dayLimit: 80,
+      monthLimit: 2800,
+      maxPerListing: 40,
+      maxPerUserPerDay: 5,
+      dayKey: now.toISOString().slice(0, 10),
+      monthKey: now.toISOString().slice(0, 7),
+      daySent: 0,
+      monthSent: 0,
+      dayRemaining: 80,
+      monthRemaining: 2800,
+      emailTotal: 0,
+      pushTotal: 0,
+      emailToday: 0,
+      pushToday: 0,
+      emailLast7Days: 0,
+      pushLast7Days: 0,
+      pendingJobs: 0,
+      failedJobs: 0,
+      bySource: [
+        { source: 'listing_area_alert', channel: 'email', sendCount: 0 },
+        { source: 'listing_area_alert', channel: 'push', sendCount: 0 },
+      ],
+      recent: [],
+      updatedAt: now.toISOString(),
+    };
   },
 
   async adminGetAnalytics(): Promise<AdminAnalytics> {

@@ -128,6 +128,51 @@ export interface Profile {
   notifyPushNewListings: boolean;
 }
 
+export type EmailSendSourceStat = {
+  source: string;
+  channel: 'email' | 'push' | string;
+  sendCount: number;
+};
+
+export type EmailSendRecentRow = {
+  id: number;
+  listingId: string;
+  userId: string;
+  channel: 'email' | 'push' | string;
+  source: string;
+  createdAt: string;
+  listingTitle: string | null;
+  recipientName: string | null;
+};
+
+/** System SMTP/API delivery analytics (free-tier + listing alerts). */
+export interface EmailSendAnalytics {
+  provider: string;
+  fromEmail: string;
+  notes: string;
+  dayLimit: number;
+  monthLimit: number;
+  maxPerListing: number;
+  maxPerUserPerDay: number;
+  dayKey: string;
+  monthKey: string;
+  daySent: number;
+  monthSent: number;
+  dayRemaining: number;
+  monthRemaining: number;
+  emailTotal: number;
+  pushTotal: number;
+  emailToday: number;
+  pushToday: number;
+  emailLast7Days: number;
+  pushLast7Days: number;
+  pendingJobs: number;
+  failedJobs: number;
+  bySource: EmailSendSourceStat[];
+  recent: EmailSendRecentRow[];
+  updatedAt: string | null;
+}
+
 export interface AdminAnalytics {
   usersTotal: number;
   usersActive: number;

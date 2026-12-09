@@ -153,6 +153,15 @@ npx supabase secrets set EMAIL_PROVIDER=smtp SMTP_HOST=smtp.example.com SMTP_POR
 ```
 
     - Push: necesită development/production build (`expo-notifications`); pe web nu se înregistrează token. Rebuild nativ după adăugarea pluginului.
+    - Admin → Marketing (sau Utilizatori) arată analytics email: provider, From, cotă free-tier rămasă, volum pe sursă, ultimele trimiteri (migrare `026`). Actualizează `email_delivery_settings` ca să reflecte From-ul real:
+
+```sql
+update email_delivery_settings
+set provider = 'resend',
+    from_email = 'MaterialLoop <mada.petru@digitalexplorer.ro>',
+    updated_at = now()
+where id = 1;
+```
 
 ## Deploy web (Vercel)
 

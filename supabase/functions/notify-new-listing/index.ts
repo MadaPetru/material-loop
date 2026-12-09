@@ -135,11 +135,28 @@ async function logSent(
   listingId: string,
   userId: string,
   channel: 'email' | 'push',
+  source = 'listing_area_alert',
 ) {
   await admin.from('listing_alert_log').upsert(
-    { listing_id: listingId, user_id: userId, channel },
+    { listing_id: listingId, user_id: userId, channel, source },
     { onConflict: 'listing_id,user_id,channel', ignoreDuplicates: true },
   );
+}
+
+async function loadDeliverySettings(admin: SupabaseClient) {
+  const budget = loadEmailBudgetConfig();
+  const { data } = await admin
+    .from('email_delivery_settings')
+    .select('provider, from_email, day_limit, month_limit, max_per_listing, max_per_user_per_day')
+    .eq('id', 1)
+    .maybeSingle();
+  if (!data) return budget;
+  return {
+    dayLimit: Number(data.day_limit ?? budget.dayLimit),
+    monthLimit: Number(data.month_limit ?? budget.monthLimit),
+    maxPerListing: Number(data.max_per_listing ?? budget.maxPerListing),
+    maxPerUserPerDay: Number(data.max_per_user_per_day ?? budget.maxPerUserPerDay),
+  };
 }
 
 async function userEmailCountToday(admin: SupabaseClient, userId: string) {
@@ -188,7 +205,7 @@ async function processListing(
   email: EmailProvider | null,
   listing: ListingRow,
 ) {
-  const budget = loadEmailBudgetConfig();
+  const budget = await loadDeliverySettings(admin);
   const county = countyIdFromCity(listing.city_id);
   if (!county) {
     await markJob(admin, listing.id, 'missing county');
