@@ -274,8 +274,12 @@ const en: TranslationDict = {
     seedBadge: 'Demo',
     rolesSection: 'Roles',
     marketingAdsSection: 'Mail drafts',
+    systemHolidayBadge: 'System · holidays',
+    systemHolidayMeta: 'Sent by the system on holidays',
+    systemHolidayHint:
+      'This template is reserved for automated holiday campaigns. You can edit the copy, but you cannot delete it.',
     marketingTemplatesHint:
-      'Drafts are ready-made subject + body. Pick one when composing to your selection.',
+      'Drafts are ready-made subject + body. Pick one when composing to your selection. Templates marked “System · holidays” are used by the platform for Christmas, New Year, and other major holidays.',
     marketingEmailSection: '1. Recipients',
     marketingEmailHint:
       'Search real users by email or name (e.g. @gmail, ana). Check people, then tap Compose.',

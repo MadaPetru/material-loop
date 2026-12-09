@@ -1023,10 +1023,21 @@ export default function AdminScreen() {
           const ad = item as MarketingAd;
           return (
             <View style={[styles.card, !ad.active ? styles.cardMuted : null]}>
-              <Text style={styles.name}>{ad.title}</Text>
+              <View style={styles.nameRow}>
+                <Text style={[styles.name, { flex: 1 }]}>{ad.title}</Text>
+                {ad.system ? (
+                  <View style={styles.systemPill}>
+                    <Text style={styles.systemPillText}>{t('admin.systemHolidayBadge')}</Text>
+                  </View>
+                ) : null}
+              </View>
               <Text style={styles.meta}>
                 {ad.active ? t('admin.adActive') : t('admin.adInactive')}
+                {ad.system ? ` · ${t('admin.systemHolidayMeta')}` : ''}
               </Text>
+              {ad.system ? (
+                <Text style={styles.systemHint}>{t('admin.systemHolidayHint')}</Text>
+              ) : null}
               <Text style={styles.entitlements} numberOfLines={4}>
                 {ad.body || '—'}
               </Text>
@@ -1039,7 +1050,7 @@ export default function AdminScreen() {
                     style={styles.action}
                   />
                 ) : null}
-                {canMarketingAdsWrite || canMarketingAdsDelete ? (
+                {canMarketingAdsWrite || (canMarketingAdsDelete && !ad.system) ? (
                   <>
                     {canMarketingAdsWrite ? (
                       <Button
@@ -1057,7 +1068,7 @@ export default function AdminScreen() {
                         style={styles.action}
                       />
                     ) : null}
-                    {canMarketingAdsDelete ? (
+                    {canMarketingAdsDelete && !ad.system ? (
                       <Button
                         label={t('admin.deleteAd')}
                         variant="danger"
@@ -1158,7 +1169,17 @@ export default function AdminScreen() {
                   style={styles.card}
                   onPress={() => openMail(selectedTargets(), draft)}
                 >
-                  <Text style={styles.name}>{draft.title}</Text>
+                  <View style={styles.nameRow}>
+                    <Text style={[styles.name, { flex: 1 }]}>{draft.title}</Text>
+                    {draft.system ? (
+                      <View style={styles.systemPill}>
+                        <Text style={styles.systemPillText}>{t('admin.systemHolidayBadge')}</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                  {draft.system ? (
+                    <Text style={styles.systemHint}>{t('admin.systemHolidayMeta')}</Text>
+                  ) : null}
                   <Text style={styles.entitlements} numberOfLines={3}>
                     {draft.body || '—'}
                   </Text>
@@ -1449,6 +1470,26 @@ const styles = StyleSheet.create({
     color: colors.inkMuted,
     textTransform: 'uppercase',
     letterSpacing: 0.4,
+  },
+  systemPill: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+    borderRadius: radii.pill,
+    backgroundColor: colors.brandSoft,
+    borderWidth: 1,
+    borderColor: colors.brand,
+  },
+  systemPillText: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 11,
+    color: colors.brand,
+    letterSpacing: 0.2,
+  },
+  systemHint: {
+    fontFamily: fonts.sans,
+    fontSize: 12,
+    color: colors.inkMuted,
+    lineHeight: 17,
   },
   sectionHeaderRow: {
     flexDirection: 'row',

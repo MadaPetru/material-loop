@@ -277,7 +277,11 @@ const ro: TranslationDict = {
     rolesSection: 'Roluri',
     marketingAdsSection: 'Schițe mail',
     marketingTemplatesHint:
-      'Schițele sunt mesaje gata (subiect + corp). Le alegi când compui către selecție.',
+      'Schițele sunt mesaje gata (subiect + corp). Le alegi când compui către selecție. Șabloanele marcate „Sistem · sărbători” sunt folosite de platformă la Crăciun, Anul Nou și alte sărbători mari.',
+    systemHolidayBadge: 'Sistem · sărbători',
+    systemHolidayMeta: 'Trimis de sistem la sărbători',
+    systemHolidayHint:
+      'Acest șablon e rezervat pentru campaniile automate de sărbători. Poți edita textul, dar nu îl poți șterge.',
     marketingEmailSection: '1. Destinatari',
     marketingEmailHint:
       'Caută utilizatori reali după email sau nume (ex. @gmail, ana). Bifează persoanele, apoi apasă Compune.',

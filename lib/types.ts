@@ -17,6 +17,10 @@ export type MarketingAd = {
   title: string;
   body: string;
   active: boolean;
+  /** Built-in template (e.g. holiday sends). Not deletable; shown with a system badge. */
+  system: boolean;
+  /** Stable key for system campaigns (`holiday_christmas`, …). Null for custom drafts. */
+  campaignKey: string | null;
   createdBy: string | null;
   createdAt: string;
   updatedAt: string;

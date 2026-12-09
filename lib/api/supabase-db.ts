@@ -510,18 +510,24 @@ export const supabaseDb = {
       title: string;
       body: string;
       active: boolean;
+      system?: boolean | null;
+      campaign_key?: string | null;
       created_by: string | null;
       created_at: string;
       updated_at: string;
-    }>).map((row) => ({
-      id: row.id,
-      title: row.title,
-      body: row.body ?? '',
-      active: Boolean(row.active),
-      createdBy: row.created_by,
-      createdAt: row.created_at,
-      updatedAt: row.updated_at,
-    }));
+    }>)
+      .map((row) => ({
+        id: row.id,
+        title: row.title,
+        body: row.body ?? '',
+        active: Boolean(row.active),
+        system: Boolean(row.system),
+        campaignKey: row.campaign_key ?? null,
+        createdBy: row.created_by,
+        createdAt: row.created_at,
+        updatedAt: row.updated_at,
+      }))
+      .sort((a, b) => Number(b.system) - Number(a.system));
   },
 
   async upsertMarketingAd(input: {
@@ -555,6 +561,8 @@ export const supabaseDb = {
             title,
             body: input.body.trim(),
             active: input.active,
+            system: false,
+            campaign_key: null,
             created_by: me.id,
             created_at: now,
             updated_at: now,
@@ -568,6 +576,8 @@ export const supabaseDb = {
       title: string;
       body: string;
       active: boolean;
+      system?: boolean | null;
+      campaign_key?: string | null;
       created_by: string | null;
       created_at: string;
       updated_at: string;
@@ -577,6 +587,8 @@ export const supabaseDb = {
       title: row.title,
       body: row.body ?? '',
       active: Boolean(row.active),
+      system: Boolean(row.system),
+      campaignKey: row.campaign_key ?? null,
       createdBy: row.created_by,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
@@ -586,6 +598,15 @@ export const supabaseDb = {
   async deleteMarketingAd(adId: string) {
     const me = await this.getSession();
     assertEntitlement(me, 'marketing.ads.delete');
+    const { data: existing, error: readError } = await client()
+      .from('marketing_ads')
+      .select('system')
+      .eq('id', adId)
+      .maybeSingle();
+    if (readError) throw new Error(readError.message);
+    if (existing?.system) {
+      throw new Error('Șabloanele de sistem (sărbători) nu pot fi șterse.');
+    }
     const { error } = await client().from('marketing_ads').delete().eq('id', adId);
     if (error) throw new Error(error.message);
   },

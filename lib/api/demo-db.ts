@@ -141,7 +141,14 @@ async function load() {
           conversations: (parsed.conversations ?? []).map(normalizeConversation),
           messages: parsed.messages ?? [],
           roles,
-          ads: parsed.ads?.length ? parsed.ads : defaults.ads,
+          ads: (() => {
+            const defaultIds = new Set(defaults.ads.map((a) => a.id));
+            const custom = (parsed.ads ?? []).filter(
+              (a) => !defaultIds.has(a.id) && !a.system,
+            );
+            // Re-apply seed + system holiday templates on every load.
+            return [...custom, ...structuredClone(defaults.ads)];
+          })(),
           sessionUserId: parsed.sessionUserId ?? null,
           passwords: { ...defaults.passwords, ...(parsed.passwords ?? {}) },
           pendingPhone: parsed.pendingPhone ?? null,
@@ -252,9 +259,11 @@ export const demoDb = {
     const me = await this.getSession();
     assertAnyEntitlement(me, ['marketing.panel', 'marketing.ads.read']);
     const state = await load();
-    return [...state.ads].sort(
-      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-    );
+    return [...state.ads].sort((a, b) => {
+      const systemDelta = Number(b.system) - Number(a.system);
+      if (systemDelta !== 0) return systemDelta;
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
   },
 
   async upsertMarketingAd(input: {
@@ -273,11 +282,15 @@ export const demoDb = {
     if (input.id) {
       const idx = state.ads.findIndex((a) => a.id === input.id);
       if (idx < 0) throw new Error('Anunț negăsit.');
+      const current = state.ads[idx];
       state.ads[idx] = {
-        ...state.ads[idx],
+        ...current,
         title,
         body: input.body.trim(),
         active: input.active,
+        // System flags are immutable.
+        system: current.system,
+        campaignKey: current.campaignKey,
         updatedAt: now,
       };
       await save();
@@ -288,6 +301,8 @@ export const demoDb = {
       title,
       body: input.body.trim(),
       active: input.active,
+      system: false,
+      campaignKey: null,
       createdBy: me.id,
       createdAt: now,
       updatedAt: now,
@@ -301,6 +316,10 @@ export const demoDb = {
     const me = await this.getSession();
     assertEntitlement(me, 'marketing.ads.delete');
     const state = await load();
+    const target = state.ads.find((a) => a.id === adId);
+    if (target?.system) {
+      throw new Error('Șabloanele de sistem (sărbători) nu pot fi șterse.');
+    }
     state.ads = state.ads.filter((a) => a.id !== adId);
     await save();
   },

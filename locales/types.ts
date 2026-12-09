@@ -271,6 +271,9 @@ export type TranslationDict = {
     seedBadge: string;
     rolesSection: string;
     marketingAdsSection: string;
+    systemHolidayBadge: string;
+    systemHolidayMeta: string;
+    systemHolidayHint: string;
     marketingTemplatesHint: string;
     marketingEmailSection: string;
     marketingEmailHint: string;
