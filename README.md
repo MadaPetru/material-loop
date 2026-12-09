@@ -134,7 +134,10 @@ curl -X POST "$env:EXPO_PUBLIC_SUPABASE_URL/functions/v1/stats-email" -H "x-stat
 ```bash
 npx supabase db push
 npx supabase functions deploy notify-new-listing --no-verify-jwt
-npx supabase secrets set LISTING_ALERT_SECRET=long-random EMAIL_PROVIDER=resend RESEND_API_KEY=re_xxx EMAIL_FROM="MaterialLoop <onboarding@resend.dev>"
+# Paste your real Resend key (starts with re_) in place of PASTE_RESEND_KEY.
+# Display name can be "MaterialLoop"; the address after <> must be allowed in Resend
+# (verify domain digitalexplorer.ro / materialloop.website, or use onboarding@resend.dev only for tests).
+npx supabase secrets set LISTING_ALERT_SECRET=long-random EMAIL_PROVIDER=resend RESEND_API_KEY=PASTE_RESEND_KEY EMAIL_FROM="MaterialLoop <mada.petru@digitalexplorer.ro>"
 ```
 
     - Test drain queue / cron (recomandat la 1–2 min):
