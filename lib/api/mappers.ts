@@ -17,7 +17,7 @@ export const PROFILE_PUBLIC_SELECT =
   'id, display_name, avatar_url, account_type, roles, city_id, bio, location, seller_rating, rating_count, completed_sales, created_at, deactivated_at, is_seed';
 
 /** Full profile including contact fields (self / admin only). */
-export const PROFILE_FULL_SELECT = `${PROFILE_PUBLIC_SELECT}, email, phone, phone_verified_at`;
+export const PROFILE_FULL_SELECT = `${PROFILE_PUBLIC_SELECT}, email, phone, phone_verified_at, notify_email_new_listings, notify_push_new_listings`;
 
 export type DbProfile = {
   id: string;
@@ -37,6 +37,8 @@ export type DbProfile = {
   created_at: string;
   deactivated_at: string | null;
   is_seed?: boolean | null;
+  notify_email_new_listings?: boolean | null;
+  notify_push_new_listings?: boolean | null;
 };
 
 export type DbListing = {
@@ -122,6 +124,8 @@ export function mapProfile(row: DbProfile): Profile {
     createdAt: row.created_at,
     deactivatedAt: row.deactivated_at,
     isSeed: row.is_seed ?? false,
+    notifyEmailNewListings: row.notify_email_new_listings ?? true,
+    notifyPushNewListings: row.notify_push_new_listings ?? true,
   };
 }
 

@@ -205,6 +205,13 @@ const ro: TranslationDict = {
     codeSent: 'Cod trimis la %{phone}.',
     demoCodeHint: 'Mod demo — folosește codul %{code}.',
     phoneInvalid: 'Introdu un mobil românesc valid (07…).',
+    alertsTitle: 'Alerte anunțuri noi',
+    alertsHint:
+      'Te anunțăm când apare un anunț nou în județul setat pe profil. Poți opri oricând aceste alerte.',
+    alertEmail: 'Email',
+    alertEmailHint: 'Trimitem pe adresa contului tău.',
+    alertPush: 'Notificare pe telefon',
+    alertPushHint: 'Necesită permisiune pe dispozitiv (build nativ, nu web).',
     deleteAccount: 'Șterge contul',
     deleteAccountConfirmTitle: 'Ștergi contul?',
     deleteAccountConfirmBody:

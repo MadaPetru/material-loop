@@ -205,6 +205,13 @@ const en: TranslationDict = {
     codeSent: 'Code sent to %{phone}.',
     demoCodeHint: 'Demo mode — use code %{code}.',
     phoneInvalid: 'Enter a valid Romanian mobile number (07…).',
+    alertsTitle: 'New listing alerts',
+    alertsHint:
+      'We notify you when a new listing appears in the county set on your profile. You can turn these off anytime.',
+    alertEmail: 'Email',
+    alertEmailHint: 'Sent to your account email.',
+    alertPush: 'Phone notification',
+    alertPushHint: 'Needs device permission (native build, not web).',
     deleteAccount: 'Delete account',
     deleteAccountConfirmTitle: 'Delete your account?',
     deleteAccountConfirmBody:

@@ -118,6 +118,10 @@ export interface Profile {
   deactivatedAt: string | null;
   /** Sample cold-start account; safe to purge when organic supply grows. */
   isSeed?: boolean;
+  /** Email when a new organic listing is published in the user's county. */
+  notifyEmailNewListings: boolean;
+  /** Push when a new organic listing is published in the user's county. */
+  notifyPushNewListings: boolean;
 }
 
 export interface AdminAnalytics {

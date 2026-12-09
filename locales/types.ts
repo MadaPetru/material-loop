@@ -204,6 +204,12 @@ export type TranslationDict = {
     codeSent: string;
     demoCodeHint: string;
     phoneInvalid: string;
+    alertsTitle: string;
+    alertsHint: string;
+    alertEmail: string;
+    alertEmailHint: string;
+    alertPush: string;
+    alertPushHint: string;
     deleteAccount: string;
     deleteAccountConfirmTitle: string;
     deleteAccountConfirmBody: string;

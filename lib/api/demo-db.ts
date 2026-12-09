@@ -333,6 +333,8 @@ export const demoDb = {
       completedSales: 0,
       createdAt: new Date().toISOString(),
       deactivatedAt: null,
+      notifyEmailNewListings: true,
+      notifyPushNewListings: true,
     };
     state.profiles.push(profile);
     state.passwords[email.toLowerCase()] = password;
@@ -385,6 +387,14 @@ export const demoDb = {
     state.profiles[idx] = { ...state.profiles[idx], ...safe, id: userId };
     await save();
     return state.profiles[idx];
+  },
+
+  async upsertPushToken(_userId: string, _token: string, _platform: string) {
+    /* Demo mode has no remote push delivery. */
+  },
+
+  async deletePushToken(_userId: string, _token?: string) {
+    /* Demo mode has no remote push delivery. */
   },
 
   async requireEntitlement(entitlement: Parameters<typeof assertEntitlement>[1]) {

@@ -9,6 +9,7 @@ import {
   resolveEntitlements,
   type Entitlement,
 } from '@/lib/entitlements';
+import { unregisterPushTokenForUser } from '@/lib/notifications/push';
 import { getSupabase } from '@/lib/supabase';
 import { IS_DEMO } from '@/lib/config';
 import type { Profile } from '@/lib/types';
@@ -153,6 +154,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return profile;
       },
       signOut: async () => {
+        if (user?.id) {
+          await unregisterPushTokenForUser(user.id).catch(() => undefined);
+        }
         await marketplace.signOut();
         setUser(null);
       },

@@ -125,6 +125,31 @@ curl -X POST "$env:EXPO_PUBLIC_SUPABASE_URL/functions/v1/stats-email" -H "x-stat
     - Sync hosted Auth settings with local config: Dashboard → **Authentication** → **Rate Limits** → sign-in/sign-up **10 / 5 min / IP**; email send minimum interval **60s**.
     - CAPTCHA is off for now. Next anti-farming step when ready: enable email confirmations (`enable_confirmations`) and/or Cloudflare Turnstile in Dashboard → Auth → Bot and Abuse Protection.
     - After pulling edge changes, redeploy: `npx supabase functions deploy delete-account` and `npx supabase functions deploy stats-email --no-verify-jwt`.
+11. **Alerte anunțuri pe județ** (email + push — migrări `023`–`024`, Edge Function `notify-new-listing`):
+    - Când un anunț organic devine `active`, utilizatorii din **același județ** (prefix `city_id`) primesc alertă pe canalele activate în Profil → Editează profil.
+    - Email folosește un **provider schimbabil** (implicit **Resend** free tier; poți trece pe SMTP fără schimbări de logică).
+    - Limite anti-overuse (sub ~100/zi și ~3000/lună Resend): `EMAIL_DAY_LIMIT=80`, `EMAIL_MONTH_LIMIT=2800`, `EMAIL_MAX_PER_LISTING=40`, `EMAIL_MAX_PER_USER_PER_DAY=5`.
+    - Deploy:
+
+```bash
+npx supabase db push
+npx supabase functions deploy notify-new-listing --no-verify-jwt
+npx supabase secrets set LISTING_ALERT_SECRET=long-random EMAIL_PROVIDER=resend RESEND_API_KEY=re_xxx EMAIL_FROM="MaterialLoop <onboarding@resend.dev>"
+```
+
+    - Test drain queue / cron (recomandat la 1–2 min):
+
+```bash
+curl -X POST "$env:EXPO_PUBLIC_SUPABASE_URL/functions/v1/notify-new-listing" -H "x-listing-alert-secret: YOUR_SECRET"
+```
+
+    - Schimbă pe SMTP (Brevo / SendGrid / SES / propriu):
+
+```bash
+npx supabase secrets set EMAIL_PROVIDER=smtp SMTP_HOST=smtp.example.com SMTP_PORT=587 SMTP_USER=… SMTP_PASS=… EMAIL_FROM="MaterialLoop <alerts@yourdomain.ro>"
+```
+
+    - Push: necesită development/production build (`expo-notifications`); pe web nu se înregistrează token. Rebuild nativ după adăugarea pluginului.
 
 ## Deploy web (Vercel)
 

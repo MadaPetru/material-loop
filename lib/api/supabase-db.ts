@@ -56,6 +56,15 @@ function client() {
   return sb;
 }
 
+/** Fire-and-forget: Edge Function drains the DB job queue for area alerts. */
+function triggerListingAreaAlert(listingId: string) {
+  void client()
+    .functions.invoke('notify-new-listing', { body: { listing_id: listingId } })
+    .catch(() => {
+      /* queue + cron still process the job */
+    });
+}
+
 /** Scrub profile + hide listings when the Edge Function is unavailable. */
 async function softDeleteOwnAccount(sb: ReturnType<typeof client>, userId: string) {
   const now = new Date().toISOString();
@@ -67,6 +76,7 @@ async function softDeleteOwnAccount(sb: ReturnType<typeof client>, userId: strin
   if (listingError) throw new Error(listingError.message);
 
   await sb.from('favorites').delete().eq('user_id', userId);
+  await sb.from('push_tokens').delete().eq('user_id', userId);
 
   const scrub = {
     display_name: 'Cont șters',
@@ -75,6 +85,8 @@ async function softDeleteOwnAccount(sb: ReturnType<typeof client>, userId: strin
     bio: null as string | null,
     avatar_url: null as string | null,
     deactivated_at: now,
+    notify_email_new_listings: false,
+    notify_push_new_listings: false,
   };
 
   let { error: profileError } = await sb
@@ -290,6 +302,12 @@ export const supabaseDb = {
     if (patch.cityId !== undefined) update.city_id = patch.cityId;
     // Phone / roles / deactivation are managed through dedicated flows.
     if (patch.bio !== undefined) update.bio = patch.bio;
+    if (patch.notifyEmailNewListings !== undefined) {
+      update.notify_email_new_listings = patch.notifyEmailNewListings;
+    }
+    if (patch.notifyPushNewListings !== undefined) {
+      update.notify_push_new_listings = patch.notifyPushNewListings;
+    }
     if (patch.lat != null && patch.lng != null) {
       update.location = toEwkt(patch.lat, patch.lng);
     } else if (patch.cityId) {
@@ -305,6 +323,32 @@ export const supabaseDb = {
       .single();
     if (error) throw new Error(error.message);
     return mapProfile(data as DbProfile);
+  },
+
+  async upsertPushToken(userId: string, token: string, platform: string) {
+    const me = await this.getSession();
+    if (me?.id !== userId) throw new Error('Autentifică-te din nou.');
+    const normalized = token.trim();
+    if (!normalized) return;
+    const { error } = await client().from('push_tokens').upsert(
+      {
+        user_id: userId,
+        token: normalized,
+        platform: platform || 'unknown',
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'token' },
+    );
+    if (error) throw new Error(error.message);
+  },
+
+  async deletePushToken(userId: string, token?: string) {
+    const me = await this.getSession();
+    if (me?.id !== userId) throw new Error('Autentifică-te din nou.');
+    let query = client().from('push_tokens').delete().eq('user_id', userId);
+    if (token) query = query.eq('token', token);
+    const { error } = await query;
+    if (error) throw new Error(error.message);
   },
 
   async requireEntitlement(entitlement: Entitlement) {
@@ -885,6 +929,10 @@ export const supabaseDb = {
       if (photoError) throw new Error(photoError.message);
     }
 
+    if (draft.status === 'active') {
+      triggerListingAreaAlert(listing.id);
+    }
+
     const [enriched] = await enrichMany([listing]);
     return enriched;
   },
@@ -968,6 +1016,11 @@ export const supabaseDb = {
         const { error: photoError } = await client().from('listing_photos').insert(photos);
         if (photoError) throw new Error(photoError.message);
       }
+    }
+
+    const becameActive = nextStatus === 'active' && current.status !== 'active';
+    if (becameActive) {
+      triggerListingAreaAlert(listingId);
     }
 
     const [enriched] = await enrichMany([data as DbListing]);

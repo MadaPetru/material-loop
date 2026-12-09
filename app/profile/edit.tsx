@@ -1,12 +1,16 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Platform, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { LocationPicker } from '@/components/LocationPicker';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { getCity } from '@/data/romania';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLocale } from '@/contexts/LocaleContext';
+import {
+  registerPushTokenForUser,
+  unregisterPushTokenForUser,
+} from '@/lib/notifications/push';
 import { formatRoPhoneDisplay, normalizeRoPhone } from '@/lib/phone';
 import { pageMeta } from '@/lib/seo';
 import { colors, fonts, radii, spacing } from '@/lib/theme';
@@ -25,6 +29,8 @@ export default function EditProfileScreen() {
     user?.cityId ? user.cityId.split('-')[0] : 'bh',
   );
   const [cityId, setCityId] = useState<string | null>(user?.cityId ?? 'bh-oradea');
+  const [notifyEmail, setNotifyEmail] = useState(user?.notifyEmailNewListings ?? true);
+  const [notifyPush, setNotifyPush] = useState(user?.notifyPushNewListings ?? true);
   const [busy, setBusy] = useState(false);
 
   const [phoneInput, setPhoneInput] = useState(
@@ -62,7 +68,14 @@ export default function EditProfileScreen() {
         cityId,
         lat: city?.lat ?? user.lat,
         lng: city?.lng ?? user.lng,
+        notifyEmailNewListings: notifyEmail,
+        notifyPushNewListings: notifyPush,
       });
+      if (notifyPush && Platform.OS !== 'web' && !isDemo) {
+        await registerPushTokenForUser(user.id).catch(() => undefined);
+      } else if (!notifyPush && Platform.OS !== 'web' && !isDemo) {
+        await unregisterPushTokenForUser(user.id).catch(() => undefined);
+      }
       router.back();
     } catch (e) {
       Alert.alert(t('common.error'), e instanceof Error ? e.message : t('profile.saveFailed'));
@@ -152,6 +165,35 @@ export default function EditProfileScreen() {
           setCityId(city);
         }}
       />
+
+      <View style={styles.phoneCard}>
+        <Text style={styles.phoneTitle}>{t('profile.alertsTitle')}</Text>
+        <Text style={styles.phoneHint}>{t('profile.alertsHint')}</Text>
+        <View style={styles.switchRow}>
+          <View style={{ flex: 1, gap: spacing.xs }}>
+            <Text style={styles.switchLabel}>{t('profile.alertEmail')}</Text>
+            <Text style={styles.phoneHint}>{t('profile.alertEmailHint')}</Text>
+          </View>
+          <Switch
+            value={notifyEmail}
+            onValueChange={setNotifyEmail}
+            trackColor={{ false: colors.line, true: colors.brandSoft }}
+            thumbColor={notifyEmail ? colors.brand : colors.bgMuted}
+          />
+        </View>
+        <View style={styles.switchRow}>
+          <View style={{ flex: 1, gap: spacing.xs }}>
+            <Text style={styles.switchLabel}>{t('profile.alertPush')}</Text>
+            <Text style={styles.phoneHint}>{t('profile.alertPushHint')}</Text>
+          </View>
+          <Switch
+            value={notifyPush}
+            onValueChange={setNotifyPush}
+            trackColor={{ false: colors.line, true: colors.brandSoft }}
+            thumbColor={notifyPush ? colors.brand : colors.bgMuted}
+          />
+        </View>
+      </View>
 
       <View style={styles.phoneCard}>
         <Text style={styles.phoneTitle}>{t('profile.phone')}</Text>
@@ -264,6 +306,13 @@ const styles = StyleSheet.create({
   },
   phoneTitle: { fontFamily: fonts.sansBold, fontSize: 16, color: colors.ink },
   phoneHint: { fontFamily: fonts.sans, fontSize: 13, color: colors.inkMuted, lineHeight: 18 },
+  switchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.xs,
+  },
+  switchLabel: { fontFamily: fonts.sansMedium, fontSize: 15, color: colors.ink },
   verifiedRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   verifiedPhone: { fontFamily: fonts.sansBold, fontSize: 18, color: colors.ink },
   verifiedBadge: {

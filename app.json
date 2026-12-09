@@ -134,7 +134,16 @@
         }
       ],
       "expo-status-bar",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/icon.png",
+          "color": "#1F4D32",
+          "defaultChannel": "listing-alerts",
+          "sounds": []
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

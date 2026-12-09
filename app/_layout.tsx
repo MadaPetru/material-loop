@@ -17,6 +17,7 @@ import 'react-native-reanimated';
 import '@/lib/cryptoPolyfill';
 import { AuthDeepLinkHandler } from '@/components/auth/AuthDeepLinkHandler';
 import { CookieConsentBanner } from '@/components/legal/CookieConsentBanner';
+import { PushBootstrap } from '@/components/notifications/PushBootstrap';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { ConsentProvider } from '@/contexts/ConsentContext';
 import { LocaleProvider, useLocale } from '@/contexts/LocaleContext';
@@ -60,6 +61,7 @@ export default function RootLayout() {
             <UnreadMessagesProvider>
               <StatusBar style="dark" />
               <AuthDeepLinkHandler />
+              <PushBootstrap />
               <RootNavigator />
               <CookieConsentBanner />
               <Analytics />

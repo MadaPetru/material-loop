@@ -9,7 +9,7 @@ const ALLOWED_ORIGINS = new Set([
 ]);
 
 const ALLOW_HEADERS =
-  'authorization, x-client-info, apikey, content-type, x-stats-cron-secret';
+  'authorization, x-client-info, apikey, content-type, x-stats-cron-secret, x-listing-alert-secret';
 
 export function corsHeadersFor(req: Request): Record<string, string> {
   const origin = req.headers.get('Origin') ?? '';

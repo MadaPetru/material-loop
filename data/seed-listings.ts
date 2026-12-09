@@ -49,6 +49,8 @@ function mapProfile(row: SeedCatalogProfile): Profile {
     createdAt: row.createdAt ?? now,
     deactivatedAt: null,
     isSeed: row.cloud,
+    notifyEmailNewListings: true,
+    notifyPushNewListings: true,
   };
 }
 

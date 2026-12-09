@@ -28,6 +28,9 @@ export const marketplace = {
     return supabaseDb.signInWithGoogle();
   },
   updateProfile: (userId: string, patch: Partial<Profile>) => api.updateProfile(userId, patch),
+  upsertPushToken: (userId: string, token: string, platform: string) =>
+    api.upsertPushToken(userId, token, platform),
+  deletePushToken: (userId: string, token?: string) => api.deletePushToken(userId, token),
   requestPhoneVerification: (userId: string, phone: string) =>
     api.requestPhoneVerification(userId, phone),
   confirmPhoneVerification: (userId: string, phone: string, token: string) =>
