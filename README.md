@@ -190,8 +190,9 @@ npx vercel --prod
 
 1. **Speed Insights** — activat în cod (`@vercel/speed-insights` + `VercelInsights`). În dashboard: Project → **Speed Insights** → Enable (dacă apare încă recomandarea).
 2. **Web Analytics** — deja în app (`@vercel/analytics`); confirmă Enable în Project → **Analytics**.
-3. **Deployment Protection** (recomandat pentru Preview): Settings → **Deployment Protection** → Standard Protection / Vercel Authentication pe **Preview**, ca URL-urile de PR să nu fie publice fără login Vercel.
-4. Environment Variables (Preview **și** Production):
+3. **BotID** ([docs](https://vercel.com/docs/botid/get-started)) — client `initBotId` + serverless `POST /api/botid/check` (Basic e gratis). Gate pe **signup** și **publicare anunț** (web pe Vercel). În dashboard: Project → **Firewall** → Rules → enable **Vercel BotID Deep Analysis** doar pe Pro (opțional, costă).
+4. **Deployment Protection** (recomandat pentru Preview): Settings → **Deployment Protection** → Standard Protection / Vercel Authentication pe **Preview**, ca URL-urile de PR să nu fie publice fără login Vercel.
+5. Environment Variables (Preview **și** Production):
    - `EXPO_PUBLIC_SUPABASE_URL`
    - `EXPO_PUBLIC_SUPABASE_ANON_KEY`
 

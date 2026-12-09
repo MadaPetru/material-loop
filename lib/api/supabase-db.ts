@@ -22,6 +22,7 @@ import {
   setRoleDefinitions,
   type Entitlement,
 } from '@/lib/entitlements';
+import { ensureHumanSession } from '@/lib/botid/ensureHuman';
 import { normalizeRoPhone } from '@/lib/phone';
 import { getSupabase } from '@/lib/supabase';
 import type {
@@ -389,6 +390,7 @@ export const supabaseDb = {
   },
 
   async signUp(email: string, password: string, displayName: string) {
+    await ensureHumanSession();
     const { data, error } = await client().auth.signUp({
       email,
       password,
@@ -1099,6 +1101,9 @@ export const supabaseDb = {
     const me = await this.getSession();
     if (me?.id !== sellerId) throw new Error('Autentifică-te din nou.');
     assertEntitlement(me, 'listings.create');
+    if (draft.status === 'active') {
+      await ensureHumanSession();
+    }
     const now = new Date().toISOString();
     const city = getCity(draft.cityId);
     const approx = approximateCoords(draft.lat || city?.lat || 45.9, draft.lng || city?.lng || 24.9);
