@@ -16,8 +16,11 @@ import type {
 export const PROFILE_PUBLIC_SELECT =
   'id, display_name, avatar_url, account_type, roles, city_id, bio, location, seller_rating, rating_count, completed_sales, created_at, deactivated_at, is_seed';
 
-/** Full profile including contact fields (self / admin only). */
-export const PROFILE_FULL_SELECT = `${PROFILE_PUBLIC_SELECT}, email, phone, phone_verified_at, notify_email_new_listings, notify_push_new_listings`;
+/** Full profile contact fields (self / admin). Base works before migration 023. */
+export const PROFILE_FULL_SELECT_BASE = `${PROFILE_PUBLIC_SELECT}, email, phone, phone_verified_at`;
+
+/** Full profile including area-alert prefs (migration 023+). */
+export const PROFILE_FULL_SELECT = `${PROFILE_FULL_SELECT_BASE}, notify_email_new_listings, notify_push_new_listings`;
 
 export type DbProfile = {
   id: string;

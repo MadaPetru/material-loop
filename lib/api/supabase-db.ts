@@ -41,6 +41,7 @@ import {
   mapPhoto,
   mapProfile,
   PROFILE_FULL_SELECT,
+  PROFILE_FULL_SELECT_BASE,
   PROFILE_PUBLIC_SELECT,
   toEwkt,
   type DbListing,
@@ -54,6 +55,37 @@ function client() {
   const sb = getSupabase();
   if (!sb) throw new Error('Supabase nu este configurat.');
   return sb;
+}
+
+/** True when PostgREST rejects notify_* columns (migration 023 not applied yet). */
+function isMissingNotifyColumnError(message: string) {
+  return /notify_email_new_listings|notify_push_new_listings|PGRST204|42703/i.test(message);
+}
+
+type ProfileSelectResult = {
+  data: DbProfile | null;
+  error: { message: string } | null;
+};
+
+/**
+ * Select own/full profile; fall back if alert columns are not in the DB yet
+ * so login keeps working before `npx supabase db push`.
+ */
+async function selectFullProfile(
+  run: (columns: string) => PromiseLike<ProfileSelectResult>,
+): Promise<DbProfile> {
+  const full = await run(PROFILE_FULL_SELECT);
+  if (!full.error) {
+    if (!full.data) throw new Error('Profil negăsit.');
+    return full.data;
+  }
+  if (!isMissingNotifyColumnError(full.error.message)) {
+    throw new Error(full.error.message);
+  }
+  const legacy = await run(PROFILE_FULL_SELECT_BASE);
+  if (legacy.error) throw new Error(legacy.error.message);
+  if (!legacy.data) throw new Error('Profil negăsit.');
+  return legacy.data;
 }
 
 /** Fire-and-forget: Edge Function drains the DB job queue for area alerts. */
@@ -76,27 +108,43 @@ async function softDeleteOwnAccount(sb: ReturnType<typeof client>, userId: strin
   if (listingError) throw new Error(listingError.message);
 
   await sb.from('favorites').delete().eq('user_id', userId);
-  await sb.from('push_tokens').delete().eq('user_id', userId);
+  // Table arrives with migration 023 — ignore if not applied yet.
+  {
+    const { error: pushError } = await sb.from('push_tokens').delete().eq('user_id', userId);
+    if (pushError && !/push_tokens|PGRST|schema cache|does not exist/i.test(pushError.message)) {
+      throw new Error(pushError.message);
+    }
+  }
 
-  const scrub = {
+  const scrubBase = {
     display_name: 'Cont șters',
     email: `deleted-${userId}@deleted.local`,
     phone: null as string | null,
     bio: null as string | null,
     avatar_url: null as string | null,
     deactivated_at: now,
-    notify_email_new_listings: false,
-    notify_push_new_listings: false,
   };
 
   let { error: profileError } = await sb
     .from('profiles')
-    .update({ ...scrub, phone_verified_at: null })
+    .update({
+      ...scrubBase,
+      phone_verified_at: null,
+      notify_email_new_listings: false,
+      notify_push_new_listings: false,
+    })
     .eq('id', userId);
+
+  if (profileError && isMissingNotifyColumnError(profileError.message)) {
+    ({ error: profileError } = await sb
+      .from('profiles')
+      .update({ ...scrubBase, phone_verified_at: null })
+      .eq('id', userId));
+  }
 
   // Migration 006 may not be applied yet — retry without phone_verified_at.
   if (profileError && /phone_verified_at/i.test(profileError.message)) {
-    ({ error: profileError } = await sb.from('profiles').update(scrub).eq('id', userId));
+    ({ error: profileError } = await sb.from('profiles').update(scrubBase).eq('id', userId));
   }
 
   if (profileError) throw new Error(profileError.message);
@@ -119,13 +167,23 @@ function avatarFromUser(user: User): string | null {
 }
 
 async function fetchProfile(userId: string): Promise<Profile | null> {
-  const { data, error } = await client()
-    .from('profiles')
-    .select(PROFILE_FULL_SELECT)
-    .eq('id', userId)
-    .maybeSingle();
-  if (error) throw new Error(error.message);
-  return data ? mapProfile(data as DbProfile) : null;
+  try {
+    const row = await selectFullProfile(async (columns) => {
+      const { data, error } = await client()
+        .from('profiles')
+        .select(columns)
+        .eq('id', userId)
+        .maybeSingle();
+      return { data: (data as DbProfile | null) ?? null, error };
+    });
+    return mapProfile(row);
+  } catch (e) {
+    if (e instanceof Error && e.message === 'Profil negăsit.') return null;
+    // maybeSingle with no row: selectFullProfile throws — treat empty as null
+    const message = e instanceof Error ? e.message : String(e);
+    if (/Profil negăsit/i.test(message)) return null;
+    throw e;
+  }
 }
 
 async function ensureProfile(userId: string, email: string, displayName?: string, avatarUrl?: string | null): Promise<Profile> {
@@ -142,14 +200,16 @@ async function ensureProfile(userId: string, email: string, displayName?: string
       patch.display_name = displayName;
     }
     if (Object.keys(patch).length) {
-      const { data, error } = await client()
-        .from('profiles')
-        .update(patch)
-        .eq('id', userId)
-        .select(PROFILE_FULL_SELECT)
-        .single();
-      if (error) throw new Error(error.message);
-      return mapProfile(data as DbProfile);
+      const row = await selectFullProfile(async (columns) => {
+        const { data, error } = await client()
+          .from('profiles')
+          .update(patch)
+          .eq('id', userId)
+          .select(columns)
+          .single();
+        return { data: (data as DbProfile | null) ?? null, error };
+      });
+      return mapProfile(row);
     }
     return existing;
   }
@@ -172,13 +232,11 @@ async function ensureProfile(userId: string, email: string, displayName?: string
     completed_sales: 0,
   };
 
-  const { data, error } = await client()
-    .from('profiles')
-    .insert(row)
-    .select(PROFILE_FULL_SELECT)
-    .single();
-  if (error) throw new Error(error.message);
-  return mapProfile(data as DbProfile);
+  const inserted = await selectFullProfile(async (columns) => {
+    const { data, error } = await client().from('profiles').insert(row).select(columns).single();
+    return { data: (data as DbProfile | null) ?? null, error };
+  });
+  return mapProfile(inserted);
 }
 
 async function profileFromAuthUser(user: User) {
@@ -315,14 +373,25 @@ export const supabaseDb = {
       if (city) update.location = toEwkt(city.lat, city.lng);
     }
 
-    const { data, error } = await client()
-      .from('profiles')
-      .update(update)
-      .eq('id', userId)
-      .select(PROFILE_FULL_SELECT)
-      .single();
-    if (error) throw new Error(error.message);
-    return mapProfile(data as DbProfile);
+    const row = await selectFullProfile(async (columns) => {
+      const payload =
+        columns === PROFILE_FULL_SELECT
+          ? update
+          : Object.fromEntries(
+              Object.entries(update).filter(
+                ([key]) =>
+                  key !== 'notify_email_new_listings' && key !== 'notify_push_new_listings',
+              ),
+            );
+      const { data, error } = await client()
+        .from('profiles')
+        .update(payload)
+        .eq('id', userId)
+        .select(columns)
+        .single();
+      return { data: (data as DbProfile | null) ?? null, error };
+    });
+    return mapProfile(row);
   },
 
   async upsertPushToken(userId: string, token: string, platform: string) {
@@ -359,12 +428,22 @@ export const supabaseDb = {
 
   async adminListUsers() {
     await this.requireEntitlement('admin.users.read');
-    const { data, error } = await client()
+    const full = await client()
       .from('profiles')
       .select(PROFILE_FULL_SELECT)
       .order('created_at', { ascending: false });
-    if (error) throw new Error(error.message);
-    return ((data ?? []) as DbProfile[]).map(mapProfile);
+    if (!full.error) {
+      return ((full.data ?? []) as DbProfile[]).map(mapProfile);
+    }
+    if (!isMissingNotifyColumnError(full.error.message)) {
+      throw new Error(full.error.message);
+    }
+    const legacy = await client()
+      .from('profiles')
+      .select(PROFILE_FULL_SELECT_BASE)
+      .order('created_at', { ascending: false });
+    if (legacy.error) throw new Error(legacy.error.message);
+    return ((legacy.data ?? []) as DbProfile[]).map(mapProfile);
   },
 
   async loadRoleCatalog() {
@@ -487,14 +566,16 @@ export const supabaseDb = {
     if (patch.deactivated === true) update.deactivated_at = nextDeactivatedAt;
     if (patch.deactivated === false) update.deactivated_at = null;
 
-    const { data, error } = await client()
-      .from('profiles')
-      .update(update)
-      .eq('id', targetUserId)
-      .select(PROFILE_FULL_SELECT)
-      .single();
-    if (error) throw new Error(error.message);
-    return mapProfile(data as DbProfile);
+    const row = await selectFullProfile(async (columns) => {
+      const { data, error } = await client()
+        .from('profiles')
+        .update(update)
+        .eq('id', targetUserId)
+        .select(columns)
+        .single();
+      return { data: (data as DbProfile | null) ?? null, error };
+    });
+    return mapProfile(row);
   },
 
   async listMarketingAds(): Promise<MarketingAd[]> {
@@ -725,17 +806,19 @@ export const supabaseDb = {
     const verifiedPhone = data.user?.phone ? normalizeRoPhone(data.user.phone) : phone;
     if (!verifiedPhone) throw new Error('Verificarea a reușit, dar numărul lipsește.');
 
-    const { data: row, error: updateError } = await sb
-      .from('profiles')
-      .update({
-        phone: verifiedPhone,
-        phone_verified_at: new Date().toISOString(),
-      })
-      .eq('id', userId)
-      .select(PROFILE_FULL_SELECT)
-      .single();
-    if (updateError) throw new Error(updateError.message);
-    return mapProfile(row as DbProfile);
+    const row = await selectFullProfile(async (columns) => {
+      const { data, error } = await sb
+        .from('profiles')
+        .update({
+          phone: verifiedPhone,
+          phone_verified_at: new Date().toISOString(),
+        })
+        .eq('id', userId)
+        .select(columns)
+        .single();
+      return { data: (data as DbProfile | null) ?? null, error };
+    });
+    return mapProfile(row);
   },
 
   async clearPhone(userId: string) {
@@ -744,14 +827,16 @@ export const supabaseDb = {
     assertEntitlement(me, 'profile.phone');
     const sb = client();
 
-    const { data: row, error } = await sb
-      .from('profiles')
-      .update({ phone: null, phone_verified_at: null })
-      .eq('id', userId)
-      .select(PROFILE_FULL_SELECT)
-      .single();
-    if (error) throw new Error(error.message);
-    return mapProfile(row as DbProfile);
+    const row = await selectFullProfile(async (columns) => {
+      const { data, error } = await sb
+        .from('profiles')
+        .update({ phone: null, phone_verified_at: null })
+        .eq('id', userId)
+        .select(columns)
+        .single();
+      return { data: (data as DbProfile | null) ?? null, error };
+    });
+    return mapProfile(row);
   },
 
   async deleteAccount(userId: string) {
