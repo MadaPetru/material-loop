@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
-import { Platform } from 'react-native';
 import { router, type Href } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';
 import {
+  addNotificationResponseListener,
   configureNotificationHandler,
   registerPushTokenForUser,
 } from '@/lib/notifications/push';
@@ -16,12 +16,12 @@ export function PushBootstrap() {
   const lastTokenUser = useRef<string | null>(null);
 
   useEffect(() => {
-    if (Platform.OS === 'web' || isDemo) return;
+    if (isDemo) return;
     void configureNotificationHandler();
   }, [isDemo]);
 
   useEffect(() => {
-    if (Platform.OS === 'web' || isDemo || !user?.id) return;
+    if (isDemo || !user?.id) return;
     if (!user.notifyPushNewListings) {
       lastTokenUser.current = null;
       return;
@@ -35,27 +35,11 @@ export function PushBootstrap() {
   }, [user?.id, user?.notifyPushNewListings, isDemo]);
 
   useEffect(() => {
-    if (Platform.OS === 'web' || isDemo) return;
-    let sub: { remove: () => void } | undefined;
-    let cancelled = false;
-
-    void (async () => {
-      const Notifications = await import('expo-notifications');
-      if (cancelled) return;
-      sub = Notifications.addNotificationResponseReceivedListener((response) => {
-        const data = response.notification.request.content.data as {
-          listingId?: string;
-        };
-        if (data?.listingId) {
-          router.push(`/listing/${data.listingId}` as Href);
-        }
-      });
-    })();
-
-    return () => {
-      cancelled = true;
-      sub?.remove();
-    };
+    if (isDemo) return;
+    const sub = addNotificationResponseListener((listingId) => {
+      router.push(`/listing/${listingId}` as Href);
+    });
+    return () => sub.remove();
   }, [isDemo]);
 
   return null;

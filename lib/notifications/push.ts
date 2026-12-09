@@ -1,21 +1,10 @@
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
+import * as Notifications from 'expo-notifications';
 import { marketplace } from '@/lib/api/marketplace';
 
-let Notifications: typeof import('expo-notifications') | null = null;
-
-async function getNotifications() {
-  if (Platform.OS === 'web') return null;
-  if (!Notifications) {
-    Notifications = await import('expo-notifications');
-  }
-  return Notifications;
-}
-
 export async function configureNotificationHandler() {
-  const mod = await getNotifications();
-  if (!mod) return;
-  mod.setNotificationHandler({
+  Notifications.setNotificationHandler({
     handleNotification: async () => ({
       shouldShowBanner: true,
       shouldShowList: true,
@@ -34,24 +23,22 @@ function projectId() {
 
 /**
  * Request permission (if needed) and upsert the Expo push token for the signed-in user.
- * No-ops on web / Expo Go Android / missing project id.
+ * No-ops in demo mode / missing project id.
  */
 export async function registerPushTokenForUser(userId: string): Promise<string | null> {
-  if (Platform.OS === 'web' || marketplace.isDemo) return null;
-  const mod = await getNotifications();
-  if (!mod) return null;
+  if (marketplace.isDemo) return null;
 
   if (Platform.OS === 'android') {
-    await mod.setNotificationChannelAsync('listing-alerts', {
+    await Notifications.setNotificationChannelAsync('listing-alerts', {
       name: 'Anunțuri noi',
-      importance: mod.AndroidImportance.DEFAULT,
+      importance: Notifications.AndroidImportance.DEFAULT,
     });
   }
 
-  const existing = await mod.getPermissionsAsync();
+  const existing = await Notifications.getPermissionsAsync();
   let status = existing.status;
   if (status !== 'granted') {
-    const asked = await mod.requestPermissionsAsync();
+    const asked = await Notifications.requestPermissionsAsync();
     status = asked.status;
   }
   if (status !== 'granted') return null;
@@ -59,7 +46,7 @@ export async function registerPushTokenForUser(userId: string): Promise<string |
   const id = projectId();
   if (!id) return null;
 
-  const tokenResult = await mod.getExpoPushTokenAsync({ projectId: id });
+  const tokenResult = await Notifications.getExpoPushTokenAsync({ projectId: id });
   const token = tokenResult.data;
   if (!token) return null;
 
@@ -68,21 +55,25 @@ export async function registerPushTokenForUser(userId: string): Promise<string |
 }
 
 export async function unregisterPushTokenForUser(userId: string) {
-  if (Platform.OS === 'web' || marketplace.isDemo) return;
+  if (marketplace.isDemo) return;
   try {
-    const mod = await getNotifications();
-    if (!mod) {
-      await marketplace.deletePushToken(userId);
-      return;
-    }
     const id = projectId();
     if (!id) {
       await marketplace.deletePushToken(userId);
       return;
     }
-    const tokenResult = await mod.getExpoPushTokenAsync({ projectId: id });
+    const tokenResult = await Notifications.getExpoPushTokenAsync({ projectId: id });
     await marketplace.deletePushToken(userId, tokenResult.data);
   } catch {
     await marketplace.deletePushToken(userId).catch(() => undefined);
   }
+}
+
+export function addNotificationResponseListener(
+  handler: (listingId: string) => void,
+): { remove: () => void } {
+  return Notifications.addNotificationResponseReceivedListener((response) => {
+    const data = response.notification.request.content.data as { listingId?: string };
+    if (data?.listingId) handler(data.listingId);
+  });
 }
