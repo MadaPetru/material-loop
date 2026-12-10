@@ -131,8 +131,14 @@ const CITY_SEEDS: CitySeed[] = [
   ['br-ianca', 'br', 'Ianca', 45.135, 27.4747],
   ['br-insuratei', 'br', 'Însurăței', 44.9167, 27.6167],
   ['br-faurei', 'br', 'Făurei', 45.0833, 27.2667],
-  // București
+  // București (sectors as localities)
   ['b-bucuresti', 'b', 'București', 44.4268, 26.1025],
+  ['b-sector-1', 'b', 'Sector 1', 44.469, 26.078],
+  ['b-sector-2', 'b', 'Sector 2', 44.452, 26.15],
+  ['b-sector-3', 'b', 'Sector 3', 44.42, 26.15],
+  ['b-sector-4', 'b', 'Sector 4', 44.392, 26.12],
+  ['b-sector-5', 'b', 'Sector 5', 44.4, 26.07],
+  ['b-sector-6', 'b', 'Sector 6', 44.438, 26.05],
   // Buzău
   ['bz-buzau', 'bz', 'Buzău', 45.15, 26.8333],
   ['bz-ramnicu-sarat', 'bz', 'Râmnicu Sărat', 45.3833, 27.05],
