@@ -18,6 +18,7 @@ import {
   assertEntitlement,
   DEFAULT_ROLE_DEFINITIONS,
   filterKnownEntitlements,
+  hasAnyEntitlement,
   hasEntitlement,
   isValidRoleSlug,
   normalizeRoles,
@@ -789,6 +790,7 @@ export const demoDb = {
     if (!listing) return;
     const me = state.profiles.find((p) => p.id === state.sessionUserId) ?? null;
     if (me?.id === listing.sellerId) return;
+    if (hasAnyEntitlement(me, ['admin.analytics', 'admin.panel'])) return;
 
     const viewerKey = await getViewerKey(me?.id);
     const viewedOn = utcToday();
@@ -806,7 +808,10 @@ export const demoDb = {
     const me = state.profiles.find((p) => p.id === state.sessionUserId) ?? null;
     if (!me) return emptyListingViewStats();
     const listing = state.listings.find((l) => l.id === listingId && l.status !== 'removed');
-    if (!listing || listing.sellerId !== me.id) return emptyListingViewStats();
+    if (!listing) return emptyListingViewStats();
+    const isOwner = listing.sellerId === me.id;
+    const isAdmin = hasAnyEntitlement(me, ['admin.analytics', 'admin.panel']);
+    if (!isOwner && !isAdmin) return emptyListingViewStats();
 
     const rows = state.listingViews.filter((v) => v.listingId === listingId);
     return {

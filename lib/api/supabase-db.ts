@@ -17,6 +17,7 @@ import {
   assertAnyEntitlement,
   assertEntitlement,
   filterKnownEntitlements,
+  hasAnyEntitlement,
   hasEntitlement,
   isValidRoleSlug,
   normalizeRoles,
@@ -1113,6 +1114,7 @@ export const supabaseDb = {
       .maybeSingle();
     if (!row || row.status === 'removed') return;
     if (me?.id && me.id === row.seller_id) return;
+    if (hasAnyEntitlement(me, ['admin.analytics', 'admin.panel'])) return;
 
     const viewerKey = await getViewerKey(me?.id);
     const { error } = await client().rpc('record_listing_view', {

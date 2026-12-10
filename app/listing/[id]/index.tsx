@@ -19,6 +19,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useLocale } from '@/contexts/LocaleContext';
 import { marketplace } from '@/lib/api/marketplace';
 import { resolveListingCoverUrl } from '@/lib/defaultListingPhoto';
+import { hasAnyEntitlement } from '@/lib/entitlements';
 import { conditionLabels, formatPrice, formatQuantity, statusLabels } from '@/lib/labels';
 import { canContactListing } from '@/lib/listingVisibility';
 import { publicFacingText } from '@/lib/publicListingCopy';
@@ -71,13 +72,16 @@ export default function ListingDetailScreen() {
         if (!item) return;
 
         const owner = user?.id === item.sellerId;
-        if (owner) {
+        const adminReader = hasAnyEntitlement(user, ['admin.analytics', 'admin.panel']);
+        if (owner || adminReader) {
           void marketplace.getListingViewStats(item.id).then((stats) => {
             if (active) setViewStats(stats);
           });
-          return;
         }
-        void marketplace.recordListingView(item.id);
+        // Owner/admin opens should not inflate distinct viewer counts.
+        if (!owner && !adminReader) {
+          void marketplace.recordListingView(item.id);
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -100,6 +104,8 @@ export default function ListingDetailScreen() {
   }
 
   const isOwner = user?.id === listing.sellerId;
+  const canReadViews =
+    isOwner || hasAnyEntitlement(user, ['admin.analytics', 'admin.panel']);
   const photo = resolveListingCoverUrl(
     listing.photos,
     listing.categoryId,
@@ -249,6 +255,12 @@ export default function ListingDetailScreen() {
             <Text style={styles.utilityText}>{t('listing.share')}</Text>
           </Pressable>
         </View>
+
+        {canReadViews && viewStats && !isOwner ? (
+          <View style={styles.manageCard}>
+            <ListingViewStatsPanel stats={viewStats} title={t('listing.viewsTitle')} />
+          </View>
+        ) : null}
 
         {!isOwner ? (
           canContactListing(listing) && (can('messages.start') || !user) ? (

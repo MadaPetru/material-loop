@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { ListingCard } from '@/components/listings/ListingCard';
+import { ListingViewStatsPanel } from '@/components/listings/ListingViewStats';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useAuth } from '@/contexts/AuthContext';
@@ -10,7 +11,7 @@ import { marketplace } from '@/lib/api/marketplace';
 import { pageMeta } from '@/lib/seo';
 import { colors, fonts, layout, radii, spacing } from '@/lib/theme';
 import { useResponsive } from '@/lib/useResponsive';
-import type { ListingWithRelations } from '@/lib/types';
+import type { ListingViewStats, ListingWithRelations } from '@/lib/types';
 
 export function generateMetadata() {
   return pageMeta({
@@ -27,22 +28,28 @@ export default function SellTab() {
   const { columns, contentPad, isDesktop } = useResponsive();
   const [listings, setListings] = useState<ListingWithRelations[]>([]);
   const [loading, setLoading] = useState(false);
+  const [viewStats, setViewStats] = useState<ListingViewStats | null>(null);
 
   useFocusEffect(
     useCallback(() => {
       let active = true;
       if (!user) {
         setListings([]);
+        setViewStats(null);
         setLoading(false);
         return () => {
           active = false;
         };
       }
       setLoading(true);
-      marketplace
-        .listingsForSeller(user.id)
-        .then((res) => {
-          if (active) setListings(res);
+      Promise.all([
+        marketplace.listingsForSeller(user.id),
+        marketplace.getSellerViewStats(),
+      ])
+        .then(([res, stats]) => {
+          if (!active) return;
+          setListings(res);
+          setViewStats(stats);
         })
         .finally(() => {
           if (active) setLoading(false);
@@ -63,6 +70,11 @@ export default function SellTab() {
         label={user ? t('sell.create') : t('sell.loginToSell')}
         onPress={() => router.push(user ? '/listing/create' : '/(auth)/login')}
       />
+      {user && viewStats ? (
+        <View style={styles.statsBlock}>
+          <ListingViewStatsPanel stats={viewStats} title={t('myListings.viewsTitle')} />
+        </View>
+      ) : null}
       {user ? (
         <View style={styles.sectionHead}>
           <Text style={styles.sectionTitle}>{t('sell.myListingsTitle')}</Text>
@@ -167,6 +179,12 @@ const styles = StyleSheet.create({
     color: colors.inkMuted,
     lineHeight: 24,
     marginBottom: spacing.sm,
+  },
+  statsBlock: {
+    marginTop: spacing.sm,
+    paddingTop: spacing.lg,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
   },
   sectionHead: {
     marginTop: spacing.md,
