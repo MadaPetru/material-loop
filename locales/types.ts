@@ -309,6 +309,12 @@ export type TranslationDict = {
     systemHolidayBadge: string;
     systemHolidayMeta: string;
     systemHolidayHint: string;
+    holidayScheduleSection: string;
+    holidayScheduleHint: string;
+    holidayScheduleNext: string;
+    holidayScheduleInDays: string;
+    holidayScheduleToday: string;
+    listingAlertScheduleNote: string;
     marketingTemplatesHint: string;
     marketingEmailSection: string;
     marketingEmailHint: string;

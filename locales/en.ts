@@ -314,6 +314,14 @@ const en: TranslationDict = {
     systemHolidayMeta: 'Sent by the system on holidays',
     systemHolidayHint:
       'This template is reserved for automated holiday campaigns. You can edit the copy, but you cannot delete it.',
+    holidayScheduleSection: 'System email schedule',
+    holidayScheduleHint:
+      'Holiday templates are emailed automatically at 12:00 (Bucharest) on the holiday date, then continue on following days until every eligible user is reached or the free-tier email limit is hit. Inactive templates are skipped.',
+    holidayScheduleNext: 'Next: %{date} at %{time}',
+    holidayScheduleInDays: 'In %{days} days',
+    holidayScheduleToday: 'Sending window open (today)',
+    listingAlertScheduleNote:
+      'County listing alerts are separate: they send when a new listing is published (not on a fixed calendar date).',
     marketingTemplatesHint:
       'Drafts are ready-made subject + body. Pick one when composing to your selection. Templates marked “System · holidays” are used by the platform for Christmas, New Year, and other major holidays.',
     marketingEmailSection: '1. Recipients',

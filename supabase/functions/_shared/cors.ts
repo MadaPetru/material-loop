@@ -9,7 +9,7 @@ const ALLOWED_ORIGINS = new Set([
 ]);
 
 const ALLOW_HEADERS =
-  'authorization, x-client-info, apikey, content-type, x-stats-cron-secret, x-listing-alert-secret';
+  'authorization, x-client-info, apikey, content-type, x-stats-cron-secret, x-listing-alert-secret, x-holiday-campaign-secret';
 
 /** Vercel Preview / branch deployments for this project. */
 function isVercelPreviewOrigin(origin: string): boolean {

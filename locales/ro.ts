@@ -318,6 +318,14 @@ const ro: TranslationDict = {
     systemHolidayMeta: 'Trimis de sistem la sărbători',
     systemHolidayHint:
       'Acest șablon e rezervat pentru campaniile automate de sărbători. Poți edita textul, dar nu îl poți șterge.',
+    holidayScheduleSection: 'Program emailuri de sistem',
+    holidayScheduleHint:
+      'Șabloanele de sărbători se trimit automat la 12:00 (București) în ziua sărbătorii, apoi continuă în zilele următoare până ajung la toți utilizatorii eligibili sau se atinge limita planului gratuit. Șabloanele inactive sunt sărite.',
+    holidayScheduleNext: 'Următoarea: %{date} la %{time}',
+    holidayScheduleInDays: 'Peste %{days} zile',
+    holidayScheduleToday: 'Fereastră de trimitere deschisă (azi)',
+    listingAlertScheduleNote:
+      'Alertele pe județ sunt separate: se trimit când apare un anunț nou (nu într-o dată fixă din calendar).',
     marketingEmailSection: '1. Destinatari',
     marketingEmailHint:
       'Caută utilizatori reali după email sau nume (ex. @gmail, ana). Bifează persoanele, apoi apasă Compune.',

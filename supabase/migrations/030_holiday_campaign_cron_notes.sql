@@ -1,0 +1,24 @@
+-- Holiday campaign emails: Edge Function `holiday-campaign` via Resend/SMTP.
+-- Sends active system marketing_ads templates on holiday dates (Bucharest),
+-- continuing for up to 14 days until all eligible users are emailed or free-tier caps hit.
+--
+-- Required secrets (function):
+--   HOLIDAY_CAMPAIGN_SECRET (or LISTING_ALERT_SECRET as fallback)
+--   RESEND_API_KEY + EMAIL_FROM  (or EMAIL_PROVIDER=smtp + SMTP_*)
+--   Optional: EMAIL_DAY_LIMIT, EMAIL_MONTH_LIMIT (same as listing alerts)
+--
+-- Deploy:
+--   npx supabase functions deploy holiday-campaign --no-verify-jwt
+--
+-- Manual test (local):
+--   curl -X POST "http://127.0.0.1:54321/functions/v1/holiday-campaign" \
+--     -H "x-holiday-campaign-secret: $HOLIDAY_CAMPAIGN_SECRET" \
+--     -H "Content-Type: application/json" \
+--     -d '{"forceCampaignKey":"holiday_christmas","forceYear":2026}'
+--
+-- Suggested cron (daily ~12:05 Europe/Bucharest ≈ 10:05 UTC winter / 09:05 UTC summer):
+--   5 10 * * *
+--   curl -X POST "$SUPABASE_URL/functions/v1/holiday-campaign" \
+--     -H "x-holiday-campaign-secret: $HOLIDAY_CAMPAIGN_SECRET"
+
+select 1;

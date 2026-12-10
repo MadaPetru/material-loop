@@ -21,6 +21,11 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useLocale } from '@/contexts/LocaleContext';
 import { marketplace } from '@/lib/api/marketplace';
 import { buildAdminUserGmailComposeUrl } from '@/lib/contact';
+import {
+  getHolidayScheduleEntry,
+  HOLIDAY_CAMPAIGN_KEYS,
+  HOLIDAY_SEND_HOUR_BUCHAREST,
+} from '@/lib/holidaySchedule';
 import { pageMeta } from '@/lib/seo';
 import {
   ENTITLEMENT_GROUPS,
@@ -671,6 +676,10 @@ export default function AdminScreen() {
 
       {activeSection === 'marketing' && canSeeEmailAnalytics && emailAnalytics ? (
         <EmailAnalyticsPanel analytics={emailAnalytics} />
+      ) : null}
+
+      {activeSection === 'marketing' ? (
+        <HolidaySchedulePanel ads={ads} locale={locale} />
       ) : null}
 
       {activeSection === 'marketing' ? (
@@ -1411,6 +1420,77 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
+function HolidaySchedulePanel({ ads, locale }: { ads: MarketingAd[]; locale: string }) {
+  const { t } = useLocale();
+  const rows = useMemo(() => {
+    const byKey = new Map(
+      ads
+        .filter((a) => a.system && a.campaignKey)
+        .map((a) => [a.campaignKey as string, a] as const),
+    );
+    return HOLIDAY_CAMPAIGN_KEYS.map((key) => {
+      const schedule = getHolidayScheduleEntry(key);
+      return { key, schedule, ad: byKey.get(key) };
+    });
+  }, [ads]);
+
+  const formatDate = (ymd: string) => {
+    const [y, m, d] = ymd.split('-').map(Number);
+    try {
+      return new Date(y, m - 1, d).toLocaleDateString(locale === 'ro' ? 'ro-RO' : 'en-GB', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      });
+    } catch {
+      return ymd;
+    }
+  };
+
+  return (
+    <View style={{ gap: spacing.sm, marginBottom: spacing.md }}>
+      <Text style={styles.section}>{t('admin.holidayScheduleSection')}</Text>
+      <Text style={styles.hint}>{t('admin.holidayScheduleHint')}</Text>
+      <Text style={styles.hint}>{t('admin.listingAlertScheduleNote')}</Text>
+      <View style={{ gap: spacing.sm }}>
+        {rows.map(({ key, schedule, ad }) => {
+          const active = ad?.active !== false;
+          const daysLabel =
+            schedule.inSendWindow || schedule.daysUntil === 0
+              ? t('admin.holidayScheduleToday')
+              : t('admin.holidayScheduleInDays', { days: String(schedule.daysUntil) });
+          return (
+            <View key={key} style={styles.holidayRow}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={styles.name} numberOfLines={2}>
+                  {ad?.title ?? key}
+                </Text>
+                <Text style={styles.meta}>
+                  {t('admin.holidayScheduleNext', {
+                    date: formatDate(schedule.holidayDate),
+                    time: `${String(HOLIDAY_SEND_HOUR_BUCHAREST).padStart(2, '0')}:00`,
+                  })}
+                </Text>
+                <Text style={styles.meta}>{daysLabel}</Text>
+              </View>
+              <View
+                style={[
+                  styles.systemPill,
+                  !active && styles.holidayInactivePill,
+                ]}
+              >
+                <Text style={styles.systemPillText}>
+                  {active ? t('admin.adActive') : t('admin.adInactive')}
+                </Text>
+              </View>
+            </View>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
 function EmailAnalyticsPanel({ analytics }: { analytics: EmailSendAnalytics }) {
   const { t } = useLocale();
   const sourceLabel = (source: string) => {
@@ -1609,6 +1689,20 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: colors.brand,
     letterSpacing: 0.2,
+  },
+  holidayRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.md,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.bgElevated,
+  },
+  holidayInactivePill: {
+    backgroundColor: colors.bg,
+    borderColor: colors.line,
   },
   systemHint: {
     fontFamily: fonts.sans,

@@ -153,7 +153,16 @@ npx supabase secrets set EMAIL_PROVIDER=smtp SMTP_HOST=smtp.example.com SMTP_POR
 ```
 
     - Push: necesită development/production build (`expo-notifications`); pe web nu se înregistrează token. Rebuild nativ după adăugarea pluginului.
-    - Admin → Marketing (sau Utilizatori) arată analytics email: provider, From, cotă free-tier rămasă, volum pe sursă, ultimele trimiteri (migrare `026`). Actualizează `email_delivery_settings` ca să reflecte From-ul real:
+    - **Emailuri de sărbători** (migrări `029`–`030`, Edge Function `holiday-campaign`): la Crăciun / An Nou / Paște ortodox / 1 Dec / 1 Mai, sistemul trimite șablonul activ din Marketing tuturor utilizatorilor reali (non-seed) până la cota free-tier; continuă în zilele următoare (fereastră 14 zile). Admin → Marketing arată data următoare și zilele rămase.
+
+```bash
+npx supabase functions deploy holiday-campaign --no-verify-jwt
+npx supabase secrets set HOLIDAY_CAMPAIGN_SECRET=long-random
+# Cron zilnic ~12:05 Europe/Bucharest (ex. 10:05 UTC iarna):
+# curl -X POST "$SUPABASE_URL/functions/v1/holiday-campaign" -H "x-holiday-campaign-secret: $HOLIDAY_CAMPAIGN_SECRET"
+```
+
+    - Admin → Marketing (sau Utilizatori) arată analytics email: provider, From, cotă free-tier rămasă, volum pe sursă, ultimele trimiteri (migrare `026`+`029`). Actualizează `email_delivery_settings` ca să reflecte From-ul real:
 
 ```sql
 update email_delivery_settings
@@ -209,6 +218,7 @@ Aceleași pattern-uri sunt în `supabase/config.toml` (`additional_redirect_urls
 npx supabase functions deploy delete-account
 npx supabase functions deploy stats-email --no-verify-jwt
 npx supabase functions deploy notify-new-listing --no-verify-jwt
+npx supabase functions deploy holiday-campaign --no-verify-jwt
 ```
 
 Google OAuth: Console Google nu acceptă wildcard ușor pe redirect URIs — pe Preview poți testa cu email/parolă, sau adaugi manual URL-ul Preview ca Authorized origin când e nevoie.
