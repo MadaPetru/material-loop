@@ -11,6 +11,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { ListingViewStatsPanel } from '@/components/listings/ListingViewStats';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { formatCityCounty } from '@/data/romania';
@@ -18,13 +19,14 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useLocale } from '@/contexts/LocaleContext';
 import { marketplace } from '@/lib/api/marketplace';
 import { resolveListingCoverUrl } from '@/lib/defaultListingPhoto';
+import { hasAnyEntitlement } from '@/lib/entitlements';
 import { conditionLabels, formatPrice, formatQuantity, statusLabels } from '@/lib/labels';
 import { canContactListing } from '@/lib/listingVisibility';
 import { publicFacingText } from '@/lib/publicListingCopy';
 import { pageMeta } from '@/lib/seo';
 import { colors, fonts, radii, spacing } from '@/lib/theme';
 import { toUserError } from '@/lib/userErrors';
-import type { ListingStatus, ListingWithRelations } from '@/lib/types';
+import type { ListingStatus, ListingViewStats, ListingWithRelations } from '@/lib/types';
 
 /** Dynamic listing HTML is client-routed; prerender known IDs when a build-time catalog exists. */
 export async function generateStaticParams(): Promise<{ id: string }[]> {
@@ -53,10 +55,12 @@ export default function ListingDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [busyStatus, setBusyStatus] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [viewStats, setViewStats] = useState<ListingViewStats | null>(null);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setViewStats(null);
     Promise.all([
       marketplace.getListing(String(id)),
       user ? marketplace.isFavorite(user.id, String(id)) : Promise.resolve(false),
@@ -65,6 +69,19 @@ export default function ListingDetailScreen() {
         if (!active) return;
         setListing(item);
         setFavorite(fav);
+        if (!item) return;
+
+        const owner = user?.id === item.sellerId;
+        const adminReader = hasAnyEntitlement(user, ['admin.analytics', 'admin.panel']);
+        if (owner || adminReader) {
+          void marketplace.getListingViewStats(item.id).then((stats) => {
+            if (active) setViewStats(stats);
+          });
+        }
+        // Owner/admin opens should not inflate distinct viewer counts.
+        if (!owner && !adminReader) {
+          void marketplace.recordListingView(item.id);
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -87,6 +104,8 @@ export default function ListingDetailScreen() {
   }
 
   const isOwner = user?.id === listing.sellerId;
+  const canReadViews =
+    isOwner || hasAnyEntitlement(user, ['admin.analytics', 'admin.panel']);
   const photo = resolveListingCoverUrl(
     listing.photos,
     listing.categoryId,
@@ -237,6 +256,12 @@ export default function ListingDetailScreen() {
           </Pressable>
         </View>
 
+        {canReadViews && viewStats && !isOwner ? (
+          <View style={styles.manageCard}>
+            <ListingViewStatsPanel stats={viewStats} title={t('listing.viewsTitle')} />
+          </View>
+        ) : null}
+
         {!isOwner ? (
           canContactListing(listing) && (can('messages.start') || !user) ? (
             <Button
@@ -269,6 +294,9 @@ export default function ListingDetailScreen() {
         ) : (
           <View style={styles.manageCard}>
             <Text style={styles.manageTitle}>{t('listing.manageTitle')}</Text>
+            {viewStats ? (
+              <ListingViewStatsPanel stats={viewStats} title={t('listing.viewsTitle')} />
+            ) : null}
             {can('listings.edit_own') ? (
               <Button
                 label={t('listing.edit')}

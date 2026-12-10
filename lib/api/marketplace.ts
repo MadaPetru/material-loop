@@ -1,7 +1,14 @@
 import { IS_DEMO } from '@/lib/config';
 import { demoDb } from './demo-db';
 import { supabaseDb } from './supabase-db';
-import type { EmailSendAnalytics, ListingDraft, Profile, SearchFilters, UserRole } from '@/lib/types';
+import type {
+  EmailSendAnalytics,
+  ListingDraft,
+  ListingViewStats,
+  Profile,
+  SearchFilters,
+  UserRole,
+} from '@/lib/types';
 
 const api = IS_DEMO ? demoDb : supabaseDb;
 
@@ -64,6 +71,10 @@ export const marketplace = {
   getProfile: (userId: string) => api.getProfile(userId),
   search: (filters?: SearchFilters) => api.search(filters),
   getListing: (id: string, center?: { lat: number; lng: number }) => api.getListing(id, center),
+  recordListingView: (listingId: string) => api.recordListingView(listingId),
+  getListingViewStats: (listingId: string) =>
+    api.getListingViewStats(listingId) as Promise<ListingViewStats>,
+  getSellerViewStats: () => api.getSellerViewStats() as Promise<ListingViewStats>,
   listingsForSeller: (sellerId: string) => api.listingsForSeller(sellerId),
   createListing: (sellerId: string, draft: ListingDraft) => api.createListing(sellerId, draft),
   updateListing: (listingId: string, sellerId: string, draft: Partial<ListingDraft>) =>

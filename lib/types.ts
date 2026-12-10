@@ -173,6 +173,13 @@ export interface EmailSendAnalytics {
   updatedAt: string | null;
 }
 
+/** Distinct people who opened listings in a period (seller analytics). */
+export interface ListingViewStats {
+  today: number;
+  days7: number;
+  days30: number;
+}
+
 export interface AdminAnalytics {
   usersTotal: number;
   usersActive: number;

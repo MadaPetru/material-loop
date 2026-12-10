@@ -233,6 +233,14 @@ const ro: TranslationDict = {
     filterReserved: 'Rezervate',
     filterSold: 'Vândute',
     filterExpired: 'Expirate',
+    viewsTitle: 'Vizualizări pe anunțurile tale',
+  },
+  listingViews: {
+    title: 'Vizualizări anunț',
+    hint: 'Persoane distincte care au deschis un anunț (propriile deschideri nu se numără).',
+    today: 'Azi',
+    days7: '7 zile',
+    days30: '30 zile',
   },
   contact: {
     eyebrow: 'Suport',
@@ -510,6 +518,7 @@ const ro: TranslationDict = {
     unavailableShortReserved: 'Rezervat · Contact indisponibil',
     edit: 'Editează anunțul',
     manageTitle: 'Gestionează anunțul',
+    viewsTitle: 'Vizualizări pentru acest anunț',
     statusHint: 'Schimbă statusul',
     markReserved: 'Rezervat',
     markSold: 'Vândut',
