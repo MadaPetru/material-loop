@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { ListingCard } from '@/components/listings/ListingCard';
+import { ListingViewStatsPanel } from '@/components/listings/ListingViewStats';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useAuth } from '@/contexts/AuthContext';
@@ -10,7 +11,7 @@ import { marketplace } from '@/lib/api/marketplace';
 import { pageMeta } from '@/lib/seo';
 import { colors, fonts, layout, radii, spacing } from '@/lib/theme';
 import { useResponsive } from '@/lib/useResponsive';
-import type { ListingStatus, ListingWithRelations } from '@/lib/types';
+import type { ListingStatus, ListingViewStats, ListingWithRelations } from '@/lib/types';
 
 export function generateMetadata() {
   return pageMeta({ title: 'Anunțurile mele', path: '/my-listings', noIndex: true });
@@ -27,22 +28,28 @@ export default function MyListingsScreen() {
   const [listings, setListings] = useState<ListingWithRelations[]>([]);
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState<StatusFilter>('all');
+  const [viewStats, setViewStats] = useState<ListingViewStats | null>(null);
 
   useFocusEffect(
     useCallback(() => {
       let active = true;
       if (!user) {
         setListings([]);
+        setViewStats(null);
         setLoading(false);
         return () => {
           active = false;
         };
       }
       setLoading(true);
-      marketplace
-        .listingsForSeller(user.id)
-        .then((res) => {
-          if (active) setListings(res);
+      Promise.all([
+        marketplace.listingsForSeller(user.id),
+        marketplace.getSellerViewStats(),
+      ])
+        .then(([res, stats]) => {
+          if (!active) return;
+          setListings(res);
+          setViewStats(stats);
         })
         .finally(() => {
           if (active) setLoading(false);
@@ -116,6 +123,11 @@ export default function MyListingsScreen() {
             label={t('myListings.create')}
             onPress={() => router.push('/listing/create')}
           />
+          {viewStats ? (
+            <View style={styles.statsCard}>
+              <ListingViewStatsPanel stats={viewStats} title={t('myListings.viewsTitle')} />
+            </View>
+          ) : null}
           <View style={styles.filters}>
             {STATUS_FILTERS.map((s) => (
               <Pressable
@@ -150,6 +162,13 @@ const styles = StyleSheet.create({
   row: { gap: spacing.lg },
   cardFlex: { flex: 1 },
   header: { gap: spacing.md, marginBottom: spacing.sm },
+  statsCard: {
+    padding: spacing.lg,
+    borderRadius: radii.xl,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.bgElevated,
+  },
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   chip: {
     paddingHorizontal: spacing.md,

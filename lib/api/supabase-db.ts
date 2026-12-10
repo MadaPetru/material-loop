@@ -10,6 +10,7 @@ import {
   openOAuthSession,
 } from '@/lib/auth/oauth';
 import { getAuthRedirectTo } from '@/lib/auth/redirect';
+import { getViewerKey } from '@/lib/auth/viewerKey';
 import { approximateCoords, daysFromNow, haversineKm } from '@/lib/geo';
 import { LISTING_EXPIRY_DAYS } from '@/lib/config';
 import {
@@ -33,6 +34,7 @@ import type {
   EmailSendSourceStat,
   ListingDraft,
   ListingStatus,
+  ListingViewStats,
   MarketingAd,
   Profile,
   RoleDefinition,
@@ -99,6 +101,24 @@ function triggerListingAreaAlert(listingId: string) {
     .catch(() => {
       /* queue + cron still process the job */
     });
+}
+
+function emptyListingViewStats(): ListingViewStats {
+  return { today: 0, days7: 0, days30: 0 };
+}
+
+function mapListingViewStats(raw: unknown): ListingViewStats {
+  if (!raw || typeof raw !== 'object') return emptyListingViewStats();
+  const row = raw as Record<string, unknown>;
+  const n = (v: unknown) => {
+    const x = typeof v === 'number' ? v : Number(v);
+    return Number.isFinite(x) && x > 0 ? Math.floor(x) : 0;
+  };
+  return {
+    today: n(row.today),
+    days7: n(row.days7),
+    days30: n(row.days30),
+  };
 }
 
 function emptyEmailAnalytics(): EmailSendAnalytics {
@@ -1082,6 +1102,58 @@ export const supabaseDb = {
     if (!data) return null;
     const [item] = await enrichMany([data as DbListing], center);
     return item ?? null;
+  },
+
+  async recordListingView(listingId: string) {
+    const me = await this.getSession();
+    const { data: row } = await client()
+      .from('listings')
+      .select('seller_id, status')
+      .eq('id', listingId)
+      .maybeSingle();
+    if (!row || row.status === 'removed') return;
+    if (me?.id && me.id === row.seller_id) return;
+
+    const viewerKey = await getViewerKey(me?.id);
+    const { error } = await client().rpc('record_listing_view', {
+      p_listing_id: listingId,
+      p_viewer_key: viewerKey,
+    });
+    if (error) {
+      if (/record_listing_view|PGRST|schema cache|does not exist|42883/i.test(error.message)) {
+        return;
+      }
+      // Non-fatal: viewing must not break the listing page.
+      console.warn('[views] recordListingView failed', error.message);
+    }
+  },
+
+  async getListingViewStats(listingId: string): Promise<ListingViewStats> {
+    const me = await this.getSession();
+    if (!me) return emptyListingViewStats();
+    const { data, error } = await client().rpc('get_listing_view_stats', {
+      p_listing_id: listingId,
+    });
+    if (error) {
+      if (/get_listing_view_stats|PGRST|schema cache|does not exist|42883/i.test(error.message)) {
+        return emptyListingViewStats();
+      }
+      throw new Error(error.message);
+    }
+    return mapListingViewStats(data);
+  },
+
+  async getSellerViewStats(): Promise<ListingViewStats> {
+    const me = await this.getSession();
+    if (!me) return emptyListingViewStats();
+    const { data, error } = await client().rpc('get_seller_view_stats');
+    if (error) {
+      if (/get_seller_view_stats|PGRST|schema cache|does not exist|42883/i.test(error.message)) {
+        return emptyListingViewStats();
+      }
+      throw new Error(error.message);
+    }
+    return mapListingViewStats(data);
   },
 
   async listingsForSeller(sellerId: string) {

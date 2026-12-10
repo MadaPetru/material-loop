@@ -9,6 +9,7 @@ import {
 } from '@/data/seed-listings';
 import { SEED_MAIL_DRAFTS } from '@/data/seed-mail-drafts';
 import { approximateCoords, daysFromNow, haversineKm } from '@/lib/geo';
+import { getViewerKey } from '@/lib/auth/viewerKey';
 import { createId } from '@/lib/id';
 import { LISTING_EXPIRY_DAYS } from '@/lib/config';
 import { normalizeRoPhone } from '@/lib/phone';
@@ -32,6 +33,7 @@ import type {
   Listing,
   ListingDraft,
   ListingPhoto,
+  ListingViewStats,
   ListingWithRelations,
   MarketingAd,
   Profile,
@@ -57,6 +59,12 @@ export const DEMO_PHONE_OTP = '123456';
 
 type PendingPhone = { userId: string; phone: string; code: string; sentAt: number };
 
+type DemoListingView = {
+  listingId: string;
+  viewerKey: string;
+  viewedOn: string; // YYYY-MM-DD UTC
+};
+
 type DemoState = {
   profiles: Profile[];
   listings: Listing[];
@@ -66,6 +74,7 @@ type DemoState = {
   messages: ChatMessage[];
   roles: RoleDefinition[];
   ads: MarketingAd[];
+  listingViews: DemoListingView[];
   sessionUserId: string | null;
   passwords: Record<string, string>;
   pendingPhone: PendingPhone | null;
@@ -92,10 +101,33 @@ function defaultState(): DemoState {
     messages: [],
     roles: defaultRoles(),
     ads: structuredClone(SEED_MAIL_DRAFTS),
+    listingViews: [],
     sessionUserId: null,
     passwords: { ...SEED_DEMO_PASSWORDS },
     pendingPhone: null,
   };
+}
+
+function utcToday(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function daysAgoUtc(days: number): string {
+  const d = new Date();
+  d.setUTCDate(d.getUTCDate() - days);
+  return d.toISOString().slice(0, 10);
+}
+
+function emptyListingViewStats(): ListingViewStats {
+  return { today: 0, days7: 0, days30: 0 };
+}
+
+function countDistinctViewers(rows: DemoListingView[], fromDayInclusive: string): number {
+  const keys = new Set<string>();
+  for (const row of rows) {
+    if (row.viewedOn >= fromDayInclusive) keys.add(row.viewerKey);
+  }
+  return keys.size;
 }
 
 function applyRoleCatalog(roles: RoleDefinition[]) {
@@ -150,6 +182,7 @@ async function load() {
             // Re-apply seed + system holiday templates on every load.
             return [...custom, ...structuredClone(defaults.ads)];
           })(),
+          listingViews: Array.isArray(parsed.listingViews) ? parsed.listingViews : [],
           sessionUserId: parsed.sessionUserId ?? null,
           passwords: { ...defaults.passwords, ...(parsed.passwords ?? {}) },
           pendingPhone: parsed.pendingPhone ?? null,
@@ -652,6 +685,7 @@ export const demoDb = {
       (f) => f.userId !== userId && !listingIds.has(f.listingId),
     );
     state.photos = state.photos.filter((p) => !listingIds.has(p.listingId));
+    state.listingViews = state.listingViews.filter((v) => !listingIds.has(v.listingId));
     state.listings = state.listings.filter((l) => l.sellerId !== userId);
     state.profiles = state.profiles.filter((p) => p.id !== userId);
     delete state.passwords[profile.email.toLowerCase()];
@@ -747,6 +781,57 @@ export const demoDb = {
     const listing = state.listings.find((l) => l.id === id);
     if (!listing) return null;
     return enrich(listing, state, center);
+  },
+
+  async recordListingView(listingId: string) {
+    const state = await load();
+    const listing = state.listings.find((l) => l.id === listingId && l.status !== 'removed');
+    if (!listing) return;
+    const me = state.profiles.find((p) => p.id === state.sessionUserId) ?? null;
+    if (me?.id === listing.sellerId) return;
+
+    const viewerKey = await getViewerKey(me?.id);
+    const viewedOn = utcToday();
+    const exists = state.listingViews.some(
+      (v) =>
+        v.listingId === listingId && v.viewerKey === viewerKey && v.viewedOn === viewedOn,
+    );
+    if (exists) return;
+    state.listingViews.push({ listingId, viewerKey, viewedOn });
+    await save();
+  },
+
+  async getListingViewStats(listingId: string): Promise<ListingViewStats> {
+    const state = await load();
+    const me = state.profiles.find((p) => p.id === state.sessionUserId) ?? null;
+    if (!me) return emptyListingViewStats();
+    const listing = state.listings.find((l) => l.id === listingId && l.status !== 'removed');
+    if (!listing || listing.sellerId !== me.id) return emptyListingViewStats();
+
+    const rows = state.listingViews.filter((v) => v.listingId === listingId);
+    return {
+      today: countDistinctViewers(rows, utcToday()),
+      days7: countDistinctViewers(rows, daysAgoUtc(6)),
+      days30: countDistinctViewers(rows, daysAgoUtc(29)),
+    };
+  },
+
+  async getSellerViewStats(): Promise<ListingViewStats> {
+    const state = await load();
+    const me = state.profiles.find((p) => p.id === state.sessionUserId) ?? null;
+    if (!me) return emptyListingViewStats();
+
+    const myListingIds = new Set(
+      state.listings
+        .filter((l) => l.sellerId === me.id && l.status !== 'removed')
+        .map((l) => l.id),
+    );
+    const rows = state.listingViews.filter((v) => myListingIds.has(v.listingId));
+    return {
+      today: countDistinctViewers(rows, utcToday()),
+      days7: countDistinctViewers(rows, daysAgoUtc(6)),
+      days30: countDistinctViewers(rows, daysAgoUtc(29)),
+    };
   },
 
   async listingsForSeller(sellerId: string) {

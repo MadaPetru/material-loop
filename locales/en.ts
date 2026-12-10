@@ -233,6 +233,14 @@ const en: TranslationDict = {
     filterReserved: 'Reserved',
     filterSold: 'Sold',
     filterExpired: 'Expired',
+    viewsTitle: 'Views on your listings',
+  },
+  listingViews: {
+    title: 'Listing views',
+    hint: 'Distinct people who opened a listing (your own opens are not counted).',
+    today: 'Today',
+    days7: '7 days',
+    days30: '30 days',
   },
   contact: {
     eyebrow: 'Support',
@@ -507,6 +515,7 @@ const en: TranslationDict = {
     unavailableShortReserved: 'Reserved · Contact unavailable',
     edit: 'Edit listing',
     manageTitle: 'Manage listing',
+    viewsTitle: 'Views for this listing',
     statusHint: 'Update status',
     markReserved: 'Reserved',
     markSold: 'Sold',

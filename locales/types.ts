@@ -230,6 +230,14 @@ export type TranslationDict = {
     filterReserved: string;
     filterSold: string;
     filterExpired: string;
+    viewsTitle: string;
+  };
+  listingViews: {
+    title: string;
+    hint: string;
+    today: string;
+    days7: string;
+    days30: string;
   };
   contact: {
     eyebrow: string;
@@ -493,6 +501,7 @@ export type TranslationDict = {
     unavailableShortReserved: string;
     edit: string;
     manageTitle: string;
+    viewsTitle: string;
     statusHint: string;
     markReserved: string;
     markSold: string;
