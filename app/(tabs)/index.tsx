@@ -37,7 +37,8 @@ export default function HomeScreen() {
     let active = true;
     setLoading(true);
     marketplace
-      .search({ sort: 'newest', pageSize: 24, countryWide: true })
+      // Fewer cards on first paint → less main-thread work (mobile TBT / Perf 98→100).
+      .search({ sort: 'newest', pageSize: Platform.OS === 'web' ? 12 : 24, countryWide: true })
       .then((res) => {
         if (active) setItems(res.items);
       })
