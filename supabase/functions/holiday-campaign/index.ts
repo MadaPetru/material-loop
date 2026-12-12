@@ -160,6 +160,7 @@ function buildBroadcastMessage(ad: AdRow) {
   return { subject: ad.title, text, html };
 }
 
+/** Gmail allows ~100 recipients/message; stay well under. */
 const BCC_CHUNK = 40;
 
 async function loadDeliverySettings(admin: SupabaseClient) {

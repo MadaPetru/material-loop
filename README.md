@@ -130,7 +130,7 @@ curl -X POST "$env:EXPO_PUBLIC_SUPABASE_URL/functions/v1/stats-email" -H "x-stat
     - Cont Google: 2-Step Verification → App passwords → copiază cele 16 caractere (nu comita parola în git).
     - Alerte județ (`notify-new-listing`): 1:1 `To` = destinatar.
     - Broadcast sărbători (`holiday-campaign`): `To` = adresa ta, destinatarii în **BCC** (chunk-uri de 40).
-    - Limite soft: `EMAIL_DAY_LIMIT=80`, `EMAIL_MONTH_LIMIT=2800`, `EMAIL_MAX_PER_LISTING=40`, `EMAIL_MAX_PER_USER_PER_DAY=5`.
+    - Limite soft (Gmail personal ~100/zi): `EMAIL_DAY_LIMIT=80`, `EMAIL_MONTH_LIMIT=2000`, `EMAIL_MAX_PER_LISTING=25`, `EMAIL_MAX_PER_USER_PER_DAY=3`. Broadcast BCC în chunk-uri de 40.
 
 ```powershell
 # 1) Secrets pe Supabase (înlocuiește SMTP_PASS + adresa Gmail/Workspace)

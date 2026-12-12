@@ -11,11 +11,11 @@
 --   EMAIL_FROM="MaterialLoop <you@gmail.com>"
 --   EMAIL_REPLY_TO=you@gmail.com
 --
--- Optional caps:
+-- Soft caps (personal Gmail ~100 recipients/day):
 --   EMAIL_DAY_LIMIT=80
---   EMAIL_MONTH_LIMIT=2800
---   EMAIL_MAX_PER_LISTING=40
---   EMAIL_MAX_PER_USER_PER_DAY=5
+--   EMAIL_MONTH_LIMIT=2000
+--   EMAIL_MAX_PER_LISTING=25
+--   EMAIL_MAX_PER_USER_PER_DAY=3
 --
 -- Deploy:
 --   npx supabase functions deploy notify-new-listing --no-verify-jwt

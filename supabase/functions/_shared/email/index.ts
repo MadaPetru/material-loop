@@ -15,7 +15,8 @@ function envInt(name: string, fallback: number) {
 }
 
 /**
- * Soft caps for free-tier pacing (Gmail ~100–500/day depending on account).
+ * Soft caps sized for **Gmail SMTP** (personal free ~100 recipients/day;
+ * Workspace often higher). Stay under Google’s ceiling to avoid temp blocks.
  * Override via Edge secrets without redeploying logic.
  */
 export type EmailBudgetConfig = {
@@ -27,10 +28,13 @@ export type EmailBudgetConfig = {
 
 export function loadEmailBudgetConfig(): EmailBudgetConfig {
   return {
+    // Personal Gmail ~100/day → keep headroom at 80.
     dayLimit: envInt('EMAIL_DAY_LIMIT', 80),
-    monthLimit: envInt('EMAIL_MONTH_LIMIT', 2800),
-    maxPerListing: envInt('EMAIL_MAX_PER_LISTING', 40),
-    maxPerUserPerDay: envInt('EMAIL_MAX_PER_USER_PER_DAY', 5),
+    // ~80/day × ~25 active days, with buffer.
+    monthLimit: envInt('EMAIL_MONTH_LIMIT', 2000),
+    // One listing should not burn the whole daily budget.
+    maxPerListing: envInt('EMAIL_MAX_PER_LISTING', 25),
+    maxPerUserPerDay: envInt('EMAIL_MAX_PER_USER_PER_DAY', 3),
   };
 }
 

@@ -284,7 +284,7 @@ const en: TranslationDict = {
     marketingAdsSection: 'Mail drafts',
     emailAnalyticsSection: 'System emails (SMTP / API)',
     emailAnalyticsHint:
-      'Automated sends (county alerts + holidays) via SMTP (Gmail App Password). Soft cap under ~100/day. Marketing mailto drafts are not counted here.',
+      'Automated sends (county alerts + holidays) via Gmail SMTP. Soft caps: 80/day, 2000/month (under ~100/day personal Gmail). Marketing mailto drafts are not counted here.',
     emailProvider: 'Provider',
     emailFrom: 'From address',
     emailQuotaSection: 'Free-tier quota',

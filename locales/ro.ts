@@ -286,7 +286,7 @@ const ro: TranslationDict = {
     marketingAdsSection: 'Schițe mail',
     emailAnalyticsSection: 'Emailuri sistem (SMTP / API)',
     emailAnalyticsHint:
-      'Trimiteri automate (alerte pe județ + sărbători) prin SMTP (Gmail App Password). Cotă soft sub ~100/zi. Schițele Gmail din Marketing (mailto) nu intră în aceste contoare.',
+      'Trimiteri automate (alerte pe județ + sărbători) prin Gmail SMTP. Cotă soft: 80/zi, 2000/lună (sub limita ~100/zi Gmail personal). Schițele mailto din Marketing nu intră aici.',
     emailProvider: 'Provider',
     emailFrom: 'Expeditor (From)',
     emailQuotaSection: 'Cotă free-tier',
