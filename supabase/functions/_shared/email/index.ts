@@ -41,12 +41,13 @@ export function loadEmailBudgetConfig(): EmailBudgetConfig {
 
 /**
  * Factory: pick provider from EMAIL_PROVIDER without touching alert logic.
- * - resend (default): RESEND_API_KEY + EMAIL_FROM (or RESEND_FROM_EMAIL)
- * - smtp: SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, EMAIL_FROM
+ * - resend (default): RESEND_API_KEY + EMAIL_FROM (+ optional EMAIL_REPLY_TO)
+ * - smtp: SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, EMAIL_FROM (+ optional EMAIL_REPLY_TO)
  */
 export function createEmailProviderFromEnv(): EmailProvider {
   const provider = (env('EMAIL_PROVIDER', 'resend') || 'resend').toLowerCase();
   const from = env('EMAIL_FROM') || env('RESEND_FROM_EMAIL');
+  const replyTo = env('EMAIL_REPLY_TO') || env('RESEND_REPLY_TO');
 
   if (provider === 'smtp') {
     return createSmtpProvider({
@@ -55,6 +56,7 @@ export function createEmailProviderFromEnv(): EmailProvider {
       user: env('SMTP_USER'),
       pass: env('SMTP_PASS'),
       from,
+      replyTo,
       secure: env('SMTP_SECURE', 'false').toLowerCase() === 'true',
     });
   }
@@ -66,6 +68,7 @@ export function createEmailProviderFromEnv(): EmailProvider {
   return createResendProvider({
     apiKey: env('RESEND_API_KEY'),
     from,
+    replyTo,
   });
 }
 

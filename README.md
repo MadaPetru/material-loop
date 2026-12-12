@@ -135,9 +135,9 @@ curl -X POST "$env:EXPO_PUBLIC_SUPABASE_URL/functions/v1/stats-email" -H "x-stat
 npx supabase db push
 npx supabase functions deploy notify-new-listing --no-verify-jwt
 # Paste your real Resend key (starts with re_) in place of PASTE_RESEND_KEY.
-# Verify domain materialloop.digitalexplorer.ro (or parent digitalexplorer.ro) in Resend first.
-# Until then, use MaterialLoop <onboarding@resend.dev> (sends only to your Resend account email).
-npx supabase secrets set EMAIL_PROVIDER=resend RESEND_API_KEY=PASTE_RESEND_KEY EMAIL_FROM="MaterialLoop <noreply@materialloop.digitalexplorer.ro>"
+# No verified domain: From = onboarding@resend.dev, Reply-To = your real inbox.
+# Resend only delivers to your Resend account email until a domain is verified.
+npx supabase secrets set EMAIL_PROVIDER=resend RESEND_API_KEY=PASTE_RESEND_KEY EMAIL_FROM="MaterialLoop <onboarding@resend.dev>" EMAIL_REPLY_TO="mada.petru@digitalexplorer.ro"
 ```
 
     - Test drain queue / cron (recomandat la 1–2 min):
@@ -167,12 +167,13 @@ npx supabase secrets set HOLIDAY_CAMPAIGN_SECRET=long-random
 ```sql
 update email_delivery_settings
 set provider = 'resend',
-    from_email = 'MaterialLoop <noreply@materialloop.digitalexplorer.ro>',
+    from_email = 'MaterialLoop <onboarding@resend.dev>',
+    notes = 'From: onboarding@resend.dev · Reply-To: mada.petru@digitalexplorer.ro',
     updated_at = now()
 where id = 1;
 ```
 
-    - **Vercel:** nu pune `EMAIL_FROM` / `RESEND_API_KEY` acolo — trimiterile rulează pe **Supabase Edge Functions**, nu pe Vercel. Pe Vercel rămân doar `EXPO_PUBLIC_SUPABASE_URL` + `EXPO_PUBLIC_SUPABASE_ANON_KEY`.
+    - **Vercel:** nu pune `EMAIL_FROM` / `RESEND_*` acolo — trimiterile rulează pe **Supabase Edge Functions**, nu pe Vercel. Pe Vercel rămân doar `EXPO_PUBLIC_SUPABASE_URL` + `EXPO_PUBLIC_SUPABASE_ANON_KEY`.
 
 ## Deploy web (Vercel) — Preview → Production
 

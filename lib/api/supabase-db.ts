@@ -128,8 +128,8 @@ function emptyEmailAnalytics(): EmailSendAnalytics {
   const monthKey = now.toISOString().slice(0, 7);
   return {
     provider: 'resend',
-    fromEmail: 'MaterialLoop <noreply@materialloop.digitalexplorer.ro>',
-    notes: 'Rulează migrarea 026 pentru statistici live.',
+    fromEmail: 'MaterialLoop <onboarding@resend.dev>',
+    notes: 'From: onboarding@resend.dev · Reply-To: mada.petru@digitalexplorer.ro',
     dayLimit: 80,
     monthLimit: 2800,
     maxPerListing: 40,

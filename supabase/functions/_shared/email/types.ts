@@ -4,6 +4,8 @@ export type EmailMessage = {
   subject: string;
   html: string;
   text: string;
+  /** Optional override; falls back to provider default (EMAIL_REPLY_TO). */
+  replyTo?: string;
   /** Optional tags for provider analytics / filtering */
   tags?: Array<{ name: string; value: string }>;
 };

@@ -13,9 +13,10 @@ export function createSmtpProvider(opts: {
   user: string;
   pass: string;
   from: string;
+  replyTo?: string;
   secure?: boolean;
 }): EmailProvider {
-  const { host, port, user, pass, from, secure } = opts;
+  const { host, port, user, pass, from, replyTo: defaultReplyTo, secure } = opts;
   if (!host) throw new Error('SMTP_HOST is required for EMAIL_PROVIDER=smtp');
   if (!from) throw new Error('EMAIL_FROM is required for EMAIL_PROVIDER=smtp');
 
@@ -29,12 +30,14 @@ export function createSmtpProvider(opts: {
   return {
     name: 'smtp',
     async send(message: EmailMessage): Promise<EmailSendResult> {
+      const replyTo = (message.replyTo || defaultReplyTo || '').trim();
       const info = await transporter.sendMail({
         from,
         to: message.to,
         subject: message.subject,
         text: message.text,
         html: message.html,
+        ...(replyTo ? { replyTo } : {}),
       });
       return { id: info.messageId, provider: 'smtp' };
     },
