@@ -325,7 +325,7 @@ const styles = StyleSheet.create({
   },
   skeletonImage: {
     width: '100%',
-    aspectRatio: 4 / 3,
+    aspectRatio: 3 / 2,
     backgroundColor: colors.mapDust,
   },
   skeletonBody: { padding: spacing.lg, gap: spacing.sm },

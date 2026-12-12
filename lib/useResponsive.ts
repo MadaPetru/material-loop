@@ -4,7 +4,7 @@ import { layout } from '@/lib/theme';
 
 export type Breakpoint = 'mobile' | 'tablet' | 'desktop';
 
-/** SSR + hydration snapshot — must match static export (mobile-first). */
+/** SSR hydration snapshot — mobile-first so server HTML matches first client pass. */
 const SSR_WIDTH = layout.mobileMax;
 const SSR_HEIGHT = 844;
 
@@ -21,9 +21,9 @@ function subscribeHeight(onChange: () => void) {
 }
 
 /**
- * Breakpoints for layout.
- * Web: chrome (nav / tab bar) uses CSS media queries in `+html.tsx`. Layout props
- * stay SSR-stable (no post-hydrate column/nav flips → no desktop CLS).
+ * Breakpoints for listing grids and padding.
+ * Web chrome (DesktopNav / tab bar) still uses CSS media queries in `+html.tsx`
+ * so nav doesn't flash; columns follow real viewport width after hydrate.
  */
 export function useResponsive() {
   const native = useWindowDimensions();
@@ -42,21 +42,6 @@ export function useResponsive() {
   const width = Platform.OS === 'web' ? webWidth : native.width;
   const height = Platform.OS === 'web' ? webHeight : native.height;
 
-  if (Platform.OS === 'web') {
-    // Stable mobile-first layout; DesktopNav visibility is CSS-only.
-    return {
-      width,
-      height,
-      breakpoint: 'mobile' as Breakpoint,
-      isDesktop: false,
-      isTablet: false,
-      isMobile: true,
-      columns: 1,
-      contentPad: layout.gutterMobile,
-      contentMaxWidth: layout.contentMax,
-    };
-  }
-
   const breakpoint: Breakpoint =
     width >= layout.desktopMin ? 'desktop' : width >= layout.tabletMin ? 'tablet' : 'mobile';
   const isDesktop = breakpoint === 'desktop';
@@ -70,6 +55,7 @@ export function useResponsive() {
     isDesktop,
     isTablet,
     isMobile,
+    // Phone: 1 · tablet: 2 · desktop: 3 (search often caps at 2 via its own logic)
     columns: isDesktop ? 3 : isTablet ? 2 : 1,
     contentPad: isDesktop ? layout.gutterDesktop : layout.gutterMobile,
     contentMaxWidth: isDesktop ? layout.contentMax : undefined,

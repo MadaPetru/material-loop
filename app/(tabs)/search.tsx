@@ -196,8 +196,8 @@ const PAGE_SIZE = 24;
 export default function SearchScreen() {
   const { t, locale } = useLocale();
   const { columns, isDesktop, isTablet, contentPad } = useResponsive();
-  // Sidebar eats width on desktop — prefer 2 roomy cards over 3 cramped ones.
-  const gridColumns = isDesktop ? 2 : isTablet ? 2 : columns;
+  // Sidebar eats width — 2 cols on tablet/desktop; phone stays 1.
+  const gridColumns = isDesktop || isTablet ? 2 : 1;
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [countyId, setCountyId] = useState<string | null>(null);
