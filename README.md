@@ -135,12 +135,12 @@ curl -X POST "$env:EXPO_PUBLIC_SUPABASE_URL/functions/v1/stats-email" -H "x-stat
 ```powershell
 # 1) Secrets pe Supabase (înlocuiește SMTP_PASS + adresa Gmail/Workspace)
 npx supabase secrets set `
-  EMAIL_FROM="MaterialLoop <mada.petru@digitalexplorer.ro>" `
-  EMAIL_REPLY_TO="mada.petru@digitalexplorer.ro" `
+  EMAIL_FROM="MaterialLoop <madapetru4@gmail.com>" `
+  EMAIL_REPLY_TO="madapetru4@gmail.com" `
   SMTP_HOST="smtp.gmail.com" `
   SMTP_PORT="465" `
   SMTP_SECURE="true" `
-  SMTP_USER="mada.petru@digitalexplorer.ro" `
+  SMTP_USER="madapetru4@gmail.com" `
   SMTP_PASS="xxxx xxxx xxxx xxxx"
 
 # 2) Șterge secretele Resend (dacă există)
@@ -155,8 +155,8 @@ npx supabase functions deploy holiday-campaign --no-verify-jwt
 -- 4) UI Admin (From afișat)
 update email_delivery_settings
 set provider = 'smtp',
-    from_email = 'MaterialLoop <mada.petru@digitalexplorer.ro>',
-    notes = 'SMTP Gmail · From/Reply-To: mada.petru@digitalexplorer.ro',
+    from_email = 'MaterialLoop <madapetru4@gmail.com>',
+    notes = 'SMTP Gmail · From/Reply-To: madapetru4@gmail.com',
     updated_at = now()
 where id = 1;
 ```

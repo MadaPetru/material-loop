@@ -509,7 +509,7 @@ export const demoDb = {
     const now = new Date();
     return {
       provider: 'smtp',
-      fromEmail: 'MaterialLoop <mada.petru@digitalexplorer.ro>',
+      fromEmail: 'MaterialLoop <madapetru4@gmail.com>',
       notes: 'Demo — fără trimiteri reale SMTP.',
       dayLimit: 80,
       monthLimit: 2000,

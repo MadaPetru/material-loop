@@ -128,8 +128,8 @@ function emptyEmailAnalytics(): EmailSendAnalytics {
   const monthKey = now.toISOString().slice(0, 7);
   return {
     provider: 'smtp',
-    fromEmail: 'MaterialLoop <mada.petru@digitalexplorer.ro>',
-    notes: 'SMTP Gmail · From/Reply-To: mada.petru@digitalexplorer.ro',
+    fromEmail: 'MaterialLoop <madapetru4@gmail.com>',
+    notes: 'SMTP Gmail · From/Reply-To: madapetru4@gmail.com',
     dayLimit: 80,
     monthLimit: 2000,
     maxPerListing: 25,
