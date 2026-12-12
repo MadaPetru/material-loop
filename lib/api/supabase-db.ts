@@ -148,6 +148,7 @@ function emptyEmailAnalytics(): EmailSendAnalytics {
     pushLast7Days: 0,
     pendingJobs: 0,
     failedJobs: 0,
+    lastJobErrors: [],
     bySource: [],
     recent: [],
     updatedAt: null,
@@ -160,6 +161,7 @@ function mapEmailAnalytics(raw: unknown): EmailSendAnalytics {
   const row = raw as Record<string, unknown>;
   const bySourceRaw = Array.isArray(row.bySource) ? row.bySource : [];
   const recentRaw = Array.isArray(row.recent) ? row.recent : [];
+  const errorsRaw = Array.isArray(row.lastJobErrors) ? row.lastJobErrors : [];
   const bySource: EmailSendSourceStat[] = bySourceRaw.map((item) => {
     const s = (item ?? {}) as Record<string, unknown>;
     return {
@@ -179,6 +181,15 @@ function mapEmailAnalytics(raw: unknown): EmailSendAnalytics {
       createdAt: String(s.created_at ?? s.createdAt ?? ''),
       listingTitle: (s.listing_title ?? s.listingTitle ?? null) as string | null,
       recipientName: (s.recipient_name ?? s.recipientName ?? null) as string | null,
+    };
+  });
+  const lastJobErrors = errorsRaw.map((item) => {
+    const s = (item ?? {}) as Record<string, unknown>;
+    return {
+      listingId: String(s.listing_id ?? s.listingId ?? ''),
+      listingTitle: (s.listing_title ?? s.listingTitle ?? null) as string | null,
+      error: String(s.error ?? ''),
+      at: String(s.at ?? s.processed_at ?? s.processedAt ?? ''),
     };
   });
   return {
@@ -203,6 +214,7 @@ function mapEmailAnalytics(raw: unknown): EmailSendAnalytics {
     pushLast7Days: Number(row.pushLast7Days ?? 0),
     pendingJobs: Number(row.pendingJobs ?? 0),
     failedJobs: Number(row.failedJobs ?? 0),
+    lastJobErrors,
     bySource,
     recent,
     updatedAt: (row.updatedAt as string | null) ?? null,
@@ -1220,6 +1232,15 @@ export const supabaseDb = {
       }));
       const { error: photoError } = await client().from('listing_photos').insert(photos);
       if (photoError) throw new Error(photoError.message);
+    }
+
+    // Keep profile county in sync so area alerts match admin “județ” display.
+    if (!me.cityId && draft.cityId) {
+      await client()
+        .from('profiles')
+        .update({ city_id: draft.cityId })
+        .eq('id', sellerId)
+        .is('city_id', null);
     }
 
     if (draft.status === 'active') {

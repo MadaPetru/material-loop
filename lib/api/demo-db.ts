@@ -529,6 +529,7 @@ export const demoDb = {
       pushLast7Days: 0,
       pendingJobs: 0,
       failedJobs: 0,
+      lastJobErrors: [],
       bySource: [
         { source: 'listing_area_alert', channel: 'email', sendCount: 0 },
         { source: 'listing_area_alert', channel: 'push', sendCount: 0 },

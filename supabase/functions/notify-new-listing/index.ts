@@ -281,6 +281,16 @@ async function processListing(
     }
   }
 
+  // Don't burn daily/monthly caps when SMTP rejects (e.g. BadCredentials).
+  const unsent = Math.max(0, toEmail.length - emailSent);
+  if (unsent > 0) {
+    await admin.rpc('release_email_sends', {
+      amount: unsent,
+      day_key: utcDayKey(),
+      month_key: utcMonthKey(),
+    });
+  }
+
   // Push: separate from SMTP quota; still dedupe + respect prefs.
   const pushRecipients = recipients.filter((p) => p.notify_push_new_listings);
   let pushSent = 0;
@@ -322,7 +332,17 @@ async function processListing(
 
   const errSummary =
     emailErrors.length > 0 ? emailErrors.slice(0, 3).join(' | ').slice(0, 500) : null;
-  await markJob(admin, listing.id, errSummary);
+  // Transport/auth failure with zero delivers → keep pending so cron can retry after SMTP fix.
+  const retryLater = Boolean(toEmail.length > 0 && emailSent === 0 && errSummary);
+  if (retryLater) {
+    await admin.from('listing_alert_jobs').upsert({
+      listing_id: listing.id,
+      processed_at: null,
+      error: errSummary,
+    });
+  } else {
+    await markJob(admin, listing.id, errSummary);
+  }
 
   return {
     listingId: listing.id,
@@ -333,6 +353,7 @@ async function processListing(
     emailSent,
     pushSent,
     budgetSkipped: Math.max(0, emailCandidates.length - reserved),
+    retryLater,
     errors: emailErrors.slice(0, 5),
   };
 }

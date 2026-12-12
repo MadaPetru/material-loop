@@ -145,6 +145,13 @@ export type EmailSendRecentRow = {
   recipientName: string | null;
 };
 
+export type EmailJobErrorRow = {
+  listingId: string;
+  listingTitle: string | null;
+  error: string;
+  at: string;
+};
+
 /** System SMTP/API delivery analytics (free-tier + listing alerts). */
 export interface EmailSendAnalytics {
   provider: string;
@@ -168,6 +175,7 @@ export interface EmailSendAnalytics {
   pushLast7Days: number;
   pendingJobs: number;
   failedJobs: number;
+  lastJobErrors: EmailJobErrorRow[];
   bySource: EmailSendSourceStat[];
   recent: EmailSendRecentRow[];
   updatedAt: string | null;

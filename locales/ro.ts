@@ -303,6 +303,9 @@ const ro: TranslationDict = {
     pushTotal: 'Push total',
     emailPendingJobs: 'Joburi în așteptare',
     emailFailedJobs: 'Joburi cu eroare',
+    emailFailedJobsHint:
+      'Dacă vezi erori SMTP (ex. BadCredentials), regenerază App Password în Google și actualizează secretul SMTP_PASS. Vânzătorul nu primește alertă pentru propriul anunț — doar alți utilizatori din același județ.',
+    emailLastErrorsSection: 'Ultimele erori de trimitere',
     emailBySourceSection: 'De unde se trimit',
     emailRecentSection: 'Ultimele trimiteri',
     emailSourceListingAlert: 'Alertă anunț nou (județ)',

@@ -59,11 +59,13 @@ export function createEmailProviderFromEnv(): EmailProvider {
       ? secureRaw.toLowerCase() === 'true'
       : port === 465;
 
+  // Google shows App Passwords as "abcd efgh ijkl mnop" — strip spaces for auth.
+  const pass = env('SMTP_PASS').replace(/\s+/g, '');
   return createSmtpProvider({
     host: env('SMTP_HOST', 'smtp.gmail.com'),
     port,
     user: env('SMTP_USER'),
-    pass: env('SMTP_PASS'),
+    pass,
     from,
     replyTo,
     secure,

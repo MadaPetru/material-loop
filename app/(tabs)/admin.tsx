@@ -20,6 +20,7 @@ import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLocale } from '@/contexts/LocaleContext';
 import { marketplace } from '@/lib/api/marketplace';
+import { formatCityCounty } from '@/data/romania';
 import { buildAdminUserGmailComposeUrl } from '@/lib/contact';
 import {
   getHolidayScheduleEntry,
@@ -761,6 +762,11 @@ export default function AdminScreen() {
                           <View style={{ flex: 1 }}>
                             <Text style={styles.name}>{profile.displayName}</Text>
                             <Text style={styles.meta}>{profile.email}</Text>
+                            <Text style={styles.meta}>
+                              {profile.cityId
+                                ? formatCityCounty(profile.cityId)
+                                : t('profile.locationUnset')}
+                            </Text>
                           </View>
                         </Pressable>
                       );
@@ -798,6 +804,11 @@ export default function AdminScreen() {
                           <View style={{ flex: 1 }}>
                             <Text style={styles.name}>{profile.displayName}</Text>
                             <Text style={styles.meta}>{profile.email}</Text>
+                            <Text style={styles.meta}>
+                              {profile.cityId
+                                ? formatCityCounty(profile.cityId)
+                                : t('profile.locationUnset')}
+                            </Text>
                           </View>
                         </View>
                       ))}
@@ -891,6 +902,11 @@ export default function AdminScreen() {
               ) : null}
             </View>
             <Text style={styles.meta}>{profile.email}</Text>
+            <Text style={styles.meta}>
+              {profile.cityId
+                ? formatCityCounty(profile.cityId)
+                : t('profile.locationUnset')}
+            </Text>
             <Text style={styles.meta}>
               {profile.roles.join(', ')}
               {hasAdminPanel ? ` · ${t('admin.roleAdmin')}` : ''}
@@ -1534,6 +1550,25 @@ function EmailAnalyticsPanel({ analytics }: { analytics: EmailSendAnalytics }) {
         <Stat label={t('admin.emailPendingJobs')} value={String(analytics.pendingJobs)} />
         <Stat label={t('admin.emailFailedJobs')} value={String(analytics.failedJobs)} />
       </View>
+      {analytics.failedJobs > 0 ? (
+        <Text style={styles.systemHint}>{t('admin.emailFailedJobsHint')}</Text>
+      ) : null}
+      {analytics.lastJobErrors?.length ? (
+        <>
+          <Text style={styles.sectionTight}>{t('admin.emailLastErrorsSection')}</Text>
+          {analytics.lastJobErrors.map((err, i) => (
+            <View key={`${err.at}-${i}`} style={styles.card}>
+              <Text style={styles.name} numberOfLines={1}>
+                {err.listingTitle || t('admin.emailUnknownListing')}
+              </Text>
+              <Text style={styles.meta}>{err.error}</Text>
+              <Text style={styles.systemHint}>
+                {err.at ? new Date(err.at).toLocaleString() : '—'}
+              </Text>
+            </View>
+          ))}
+        </>
+      ) : null}
       {analytics.bySource.length ? (
         <>
           <Text style={styles.sectionTight}>{t('admin.emailBySourceSection')}</Text>

@@ -297,6 +297,8 @@ export type TranslationDict = {
     pushTotal: string;
     emailPendingJobs: string;
     emailFailedJobs: string;
+    emailFailedJobsHint: string;
+    emailLastErrorsSection: string;
     emailBySourceSection: string;
     emailRecentSection: string;
     emailSourceListingAlert: string;

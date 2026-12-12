@@ -301,6 +301,9 @@ const en: TranslationDict = {
     pushTotal: 'Push total',
     emailPendingJobs: 'Pending jobs',
     emailFailedJobs: 'Failed jobs',
+    emailFailedJobsHint:
+      'If you see SMTP errors (e.g. BadCredentials), regenerate a Google App Password and update the SMTP_PASS secret. Sellers do not get an alert for their own listing — only other users in the same county.',
+    emailLastErrorsSection: 'Recent send errors',
     emailBySourceSection: 'Where sends come from',
     emailRecentSection: 'Recent sends',
     emailSourceListingAlert: 'New listing alert (county)',
