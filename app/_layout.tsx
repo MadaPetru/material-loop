@@ -14,7 +14,7 @@ import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import 'react-native-reanimated';
+import '@/lib/reanimated-setup';
 import '@/lib/cryptoPolyfill';
 import { VercelInsights } from '@/components/analytics/VercelInsights';
 import { AuthDeepLinkHandler } from '@/components/auth/AuthDeepLinkHandler';
@@ -26,6 +26,7 @@ import { LocaleProvider, useLocale } from '@/contexts/LocaleContext';
 import { UnreadMessagesProvider } from '@/contexts/UnreadMessagesContext';
 import '@/lib/auth/oauth';
 import { colors } from '@/lib/theme';
+import { useDeferredMount } from '@/lib/useDeferredMount';
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -50,6 +51,7 @@ export default function RootLayout() {
           SourceSerif4_700Bold,
         },
   );
+  const deferHeavy = useDeferredMount(2800);
 
   useEffect(() => {
     if (error) throw error;
@@ -81,11 +83,11 @@ export default function RootLayout() {
           <AuthProvider>
             <UnreadMessagesProvider>
               <StatusBar style="dark" />
-              <AuthDeepLinkHandler />
-              <PushBootstrap />
+              {deferHeavy ? <AuthDeepLinkHandler /> : null}
+              {deferHeavy ? <PushBootstrap /> : null}
               <RootNavigator />
-              <CookieConsentBanner />
-              <VercelInsights />
+              {deferHeavy ? <CookieConsentBanner /> : null}
+              {deferHeavy ? <VercelInsights /> : null}
             </UnreadMessagesProvider>
           </AuthProvider>
         </ConsentProvider>

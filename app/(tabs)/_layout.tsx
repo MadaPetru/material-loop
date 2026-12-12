@@ -34,6 +34,11 @@ function TabIcon(props: { name: keyof typeof TAB_GLYPHS; color: string }) {
   );
 }
 
+/** RN Web: `dataSet` → HTML data-* for CSS breakpoints (no hydration CLS). */
+function webData(ml: string): object {
+  return Platform.OS === 'web' ? { dataSet: { ml } } : {};
+}
+
 export default function TabLayout() {
   const { isDesktop, isTablet } = useResponsive();
   const { t, locale } = useLocale();
@@ -45,9 +50,12 @@ export default function TabLayout() {
     can('admin.users.read') ||
     can('admin.roles.read') ||
     can('marketing.ads.read');
-  const hideTabBar = isDesktop;
+  // Web: never toggle tab bar via JS (CSS media query hides it) — avoids desktop CLS.
+  const hideTabBar = Platform.OS !== 'web' && isDesktop;
   const messagesBadge =
     unreadCount > 0 ? (unreadCount > 99 ? '99+' : unreadCount) : undefined;
+  const showDesktopNav = Platform.OS === 'web' || isDesktop;
+  const showMobileLang = Platform.OS === 'web' || !isDesktop;
 
   // Reload profile (roles → entitlements) so Admin tab appears after DB/admin changes.
   useEffect(() => {
@@ -59,9 +67,13 @@ export default function TabLayout() {
 
   return (
     <View style={styles.root}>
-      {isDesktop ? <DesktopNav /> : null}
-      {!isDesktop ? (
-        <View style={styles.mobileLang}>
+      {showDesktopNav ? (
+        <View {...webData('desktop-nav')} style={styles.desktopNavSlot}>
+          <DesktopNav />
+        </View>
+      ) : null}
+      {showMobileLang ? (
+        <View {...webData('mobile-lang')} style={styles.mobileLang}>
           <LanguageSelector />
         </View>
       ) : null}
@@ -209,6 +221,9 @@ export default function TabLayout() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
+  desktopNavSlot: {
+    width: '100%',
+  },
   mobileLang: {
     position: 'absolute',
     top: Platform.OS === 'web' ? 12 : 48,

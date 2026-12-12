@@ -178,4 +178,26 @@ html, body {
 #boot-hero {
   display: block;
 }
+/* Breakpoints via CSS — avoids JS layout swaps that cause desktop CLS. */
+[data-ml="desktop-nav"] {
+  display: none !important;
+}
+[data-ml="mobile-lang"] {
+  display: flex !important;
+}
+@media (min-width: 1024px) {
+  [data-ml="desktop-nav"] {
+    display: flex !important;
+    width: 100%;
+  }
+  [data-ml="mobile-lang"] {
+    display: none !important;
+  }
+  [role="tablist"] {
+    display: none !important;
+    height: 0 !important;
+    overflow: hidden !important;
+    pointer-events: none !important;
+  }
+}
 `;

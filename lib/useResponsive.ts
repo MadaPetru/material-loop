@@ -21,9 +21,9 @@ function subscribeHeight(onChange: () => void) {
 }
 
 /**
- * Breakpoints for layout. On web, `useSyncExternalStore` keeps the hydration
- * pass on the SSR mobile width so React doesn't throw #418 (console error →
- * Best Practices < 100 and a heavy desktop client re-render).
+ * Breakpoints for layout.
+ * Web: chrome (nav / tab bar) uses CSS media queries in `+html.tsx`. Layout props
+ * stay SSR-stable (no post-hydrate column/nav flips → no desktop CLS).
  */
 export function useResponsive() {
   const native = useWindowDimensions();
@@ -42,14 +42,26 @@ export function useResponsive() {
   const width = Platform.OS === 'web' ? webWidth : native.width;
   const height = Platform.OS === 'web' ? webHeight : native.height;
 
+  if (Platform.OS === 'web') {
+    // Stable mobile-first layout; DesktopNav visibility is CSS-only.
+    return {
+      width,
+      height,
+      breakpoint: 'mobile' as Breakpoint,
+      isDesktop: false,
+      isTablet: false,
+      isMobile: true,
+      columns: 1,
+      contentPad: layout.gutterMobile,
+      contentMaxWidth: layout.contentMax,
+    };
+  }
+
   const breakpoint: Breakpoint =
     width >= layout.desktopMin ? 'desktop' : width >= layout.tabletMin ? 'tablet' : 'mobile';
   const isDesktop = breakpoint === 'desktop';
   const isTablet = breakpoint === 'tablet';
   const isMobile = breakpoint === 'mobile';
-  const columns = isDesktop ? 3 : isTablet ? 2 : 1;
-  const contentPad = isDesktop ? layout.gutterDesktop : layout.gutterMobile;
-  const contentMaxWidth = isDesktop ? layout.contentMax : undefined;
 
   return {
     width,
@@ -58,8 +70,8 @@ export function useResponsive() {
     isDesktop,
     isTablet,
     isMobile,
-    columns,
-    contentPad,
-    contentMaxWidth,
+    columns: isDesktop ? 3 : isTablet ? 2 : 1,
+    contentPad: isDesktop ? layout.gutterDesktop : layout.gutterMobile,
+    contentMaxWidth: isDesktop ? layout.contentMax : undefined,
   };
 }
