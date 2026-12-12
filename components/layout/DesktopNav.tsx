@@ -1,4 +1,4 @@
-import { usePathname, router } from 'expo-router';
+import { Link, usePathname, type Href } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { LanguageSelector } from '@/components/ui/LanguageSelector';
 import { useAuth } from '@/contexts/AuthContext';
@@ -6,29 +6,36 @@ import { useLocale } from '@/contexts/LocaleContext';
 import { useUnreadMessages } from '@/contexts/UnreadMessagesContext';
 import { colors, fonts, radii, spacing } from '@/lib/theme';
 
+type NavLink = {
+  href: Href;
+  label: string;
+  match: (p: string) => boolean;
+  badge?: number;
+};
+
 export function DesktopNav() {
   const pathname = usePathname();
   const { user, can } = useAuth();
   const { t } = useLocale();
   const { unreadCount } = useUnreadMessages();
 
-  const links = [
-    { href: '/', label: t('nav.home'), match: (p: string) => p === '/' || p === '/index' },
-    { href: '/search', label: t('nav.search'), match: (p: string) => p.startsWith('/search') },
+  const links: NavLink[] = [
+    { href: '/', label: t('nav.home'), match: (p) => p === '/' || p === '/index' },
+    { href: '/search', label: t('nav.search'), match: (p) => p.startsWith('/search') },
     {
       href: '/sell',
       label: t('nav.sell'),
-      match: (p: string) =>
+      match: (p) =>
         p.startsWith('/sell') || p.startsWith('/listing/create') || p.startsWith('/my-listings'),
     },
-    { href: '/favorites', label: t('nav.favorites'), match: (p: string) => p.startsWith('/favorites') },
+    { href: '/favorites', label: t('nav.favorites'), match: (p) => p.startsWith('/favorites') },
     {
       href: '/messages',
       label: t('nav.messages'),
-      match: (p: string) => p.startsWith('/messages'),
+      match: (p) => p.startsWith('/messages'),
       badge: unreadCount,
     },
-    { href: '/contact', label: t('nav.contact'), match: (p: string) => p.startsWith('/contact') },
+    { href: '/contact', label: t('nav.contact'), match: (p) => p.startsWith('/contact') },
     ...(can('admin.panel') ||
     can('marketing.panel') ||
     can('admin.users.read') ||
@@ -36,7 +43,7 @@ export function DesktopNav() {
     can('marketing.ads.read')
       ? [
           {
-            href: '/admin',
+            href: '/admin' as Href,
             label: can('admin.panel') ? t('nav.admin') : t('nav.marketing'),
             match: (p: string) => p.startsWith('/admin'),
           },
@@ -45,25 +52,28 @@ export function DesktopNav() {
     {
       href: '/profile',
       label: t('nav.profile'),
-      match: (p: string) => p.startsWith('/profile') || p.startsWith('/u/'),
+      match: (p) => p.startsWith('/profile') || p.startsWith('/u/'),
     },
   ];
 
   return (
     <View style={styles.bar}>
-      <Pressable onPress={() => router.push('/')} accessibilityRole="link">
-        <Text style={styles.brand}>{t('common.brand')}</Text>
-      </Pressable>
+      <Link href="/" asChild>
+        <Pressable accessibilityRole="link" accessibilityLabel={t('common.brand')}>
+          <Text style={styles.brand}>{t('common.brand')}</Text>
+        </Pressable>
+      </Link>
       <View style={styles.links}>
         {links.map((link) => {
           const active = link.match(pathname);
-          const badge = 'badge' in link && typeof link.badge === 'number' ? link.badge : 0;
+          const badge = link.badge ?? 0;
           return (
-            <Pressable
-              key={link.href}
-              accessibilityRole="link"
+            <Link
+              key={String(link.href)}
+              href={link.href}
               style={[styles.link, active && styles.linkActive]}
-              onPress={() => router.push(link.href as '/')}
+              accessibilityRole="link"
+              accessibilityState={{ selected: active }}
             >
               <Text style={[styles.linkText, active && styles.linkTextActive]}>{link.label}</Text>
               {badge > 0 ? (
@@ -71,32 +81,30 @@ export function DesktopNav() {
                   <Text style={styles.badgeText}>{badge > 99 ? '99+' : badge}</Text>
                 </View>
               ) : null}
-            </Pressable>
+            </Link>
           );
         })}
       </View>
       <View style={styles.right}>
         <LanguageSelector />
         {user ? (
-          <Pressable
-            accessibilityRole="link"
-            accessibilityLabel={t('nav.profile')}
-            onPress={() => router.push('/profile')}
-            hitSlop={8}
-          >
-            <Text style={styles.user} numberOfLines={1}>
-              {user.displayName}
-            </Text>
-          </Pressable>
+          <Link href="/profile" asChild>
+            <Pressable accessibilityRole="link" accessibilityLabel={t('nav.profile')} hitSlop={8}>
+              <Text style={styles.user} numberOfLines={1}>
+                {user.displayName}
+              </Text>
+            </Pressable>
+          </Link>
         ) : (
-          <Pressable
-            style={styles.loginBtn}
-            onPress={() => router.push('/(auth)/login')}
-            accessibilityRole="link"
-            accessibilityLabel={t('nav.login')}
-          >
-            <Text style={styles.loginText}>{t('nav.login')}</Text>
-          </Pressable>
+          <Link href="/(auth)/login" asChild>
+            <Pressable
+              style={styles.loginBtn}
+              accessibilityRole="link"
+              accessibilityLabel={t('nav.login')}
+            >
+              <Text style={styles.loginText}>{t('nav.login')}</Text>
+            </Pressable>
+          </Link>
         )}
       </View>
     </View>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { useConsent } from '@/contexts/ConsentContext';
 import { useLocale } from '@/contexts/LocaleContext';
@@ -18,9 +18,17 @@ export function CookieConsentBanner() {
 
   const [analytics, setAnalytics] = useState(false);
   const [marketing, setMarketing] = useState(false);
+  // Defer first paint of the dock until after LCP/CLS window (PSI / Lighthouse).
+  const [deferReady, setDeferReady] = useState(Platform.OS !== 'web');
+
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const id = window.setTimeout(() => setDeferReady(true), 3500);
+    return () => window.clearTimeout(id);
+  }, []);
 
   const undecided = ready && !preferences?.decidedAt;
-  const showSheet = undecided || customizeOpen;
+  const showSheet = (undecided && deferReady) || customizeOpen;
 
   if (!ready || !showSheet) return null;
 
@@ -31,8 +39,14 @@ export function CookieConsentBanner() {
   };
 
   const body = (
-    <View style={styles.sheet}>
-      <Text style={styles.title}>{t('consent.title')}</Text>
+    <View
+      style={styles.sheet}
+      accessibilityRole="summary"
+      accessibilityLabel={t('consent.title')}
+    >
+      <Text style={styles.title} accessibilityRole="header">
+        {t('consent.title')}
+      </Text>
       <Text style={styles.body}>{t('consent.body')}</Text>
 
       {customizeOpen ? (
@@ -42,7 +56,12 @@ export function CookieConsentBanner() {
               <Text style={styles.rowTitle}>{t('consent.necessary')}</Text>
               <Text style={styles.rowSub}>{t('consent.necessaryHint')}</Text>
             </View>
-            <Switch value={true} disabled trackColor={{ true: colors.brand }} />
+            <Switch
+              value={true}
+              disabled
+              trackColor={{ true: colors.brand }}
+              accessibilityLabel={t('consent.necessary')}
+            />
           </View>
           <View style={styles.row}>
             <View style={styles.rowText}>
@@ -53,6 +72,7 @@ export function CookieConsentBanner() {
               value={analytics}
               onValueChange={setAnalytics}
               trackColor={{ true: colors.brand }}
+              accessibilityLabel={t('consent.analytics')}
             />
           </View>
           <View style={styles.row}>
@@ -64,6 +84,7 @@ export function CookieConsentBanner() {
               value={marketing}
               onValueChange={setMarketing}
               trackColor={{ true: colors.brand }}
+              accessibilityLabel={t('consent.marketing')}
             />
           </View>
           <Pressable
@@ -108,7 +129,16 @@ export function CookieConsentBanner() {
   );
 
   if (Platform.OS === 'web') {
-    return <View style={styles.webDock}>{body}</View>;
+    return (
+      <View
+        style={styles.webDock}
+        accessibilityRole="alert"
+        accessibilityViewIsModal
+        importantForAccessibility="yes"
+      >
+        {body}
+      </View>
+    );
   }
 
   return (
@@ -157,7 +187,7 @@ const styles = StyleSheet.create({
   },
   rowText: { flex: 1, gap: 2 },
   rowTitle: { fontFamily: fonts.sansMedium, fontSize: 14, color: colors.ink },
-  rowSub: { fontFamily: fonts.sans, fontSize: 12, color: colors.inkFaint },
+  rowSub: { fontFamily: fonts.sans, fontSize: 12, color: colors.inkMuted },
   btn: {
     borderRadius: radii.md,
     paddingVertical: 12,

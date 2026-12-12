@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
+import { Link, router, useFocusEffect } from 'expo-router';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -149,19 +149,27 @@ export default function ProfileScreen() {
         </View>
         <View style={styles.legalBlock}>
           <Text style={styles.legalTitle}>{t('legal.linksTitle')}</Text>
-          <Pressable onPress={() => router.push('/legal/privacy')}>
-            <Text style={styles.legal}>{t('legal.privacy')}</Text>
-          </Pressable>
-          <Pressable onPress={() => router.push('/legal/cookies')}>
-            <Text style={styles.legal}>{t('legal.cookies')}</Text>
-          </Pressable>
-          <Pressable onPress={() => router.push('/legal/terms')}>
-            <Text style={styles.legal}>{t('legal.terms')}</Text>
-          </Pressable>
-          <Pressable onPress={() => router.push('/legal/safety')}>
-            <Text style={styles.legal}>{t('legal.safety')}</Text>
-          </Pressable>
-          <Pressable onPress={openPreferences}>
+          <Link href="/legal/privacy" asChild>
+            <Pressable accessibilityRole="link">
+              <Text style={styles.legal}>{t('legal.privacy')}</Text>
+            </Pressable>
+          </Link>
+          <Link href="/legal/cookies" asChild>
+            <Pressable accessibilityRole="link">
+              <Text style={styles.legal}>{t('legal.cookies')}</Text>
+            </Pressable>
+          </Link>
+          <Link href="/legal/terms" asChild>
+            <Pressable accessibilityRole="link">
+              <Text style={styles.legal}>{t('legal.terms')}</Text>
+            </Pressable>
+          </Link>
+          <Link href="/legal/safety" asChild>
+            <Pressable accessibilityRole="link">
+              <Text style={styles.legal}>{t('legal.safety')}</Text>
+            </Pressable>
+          </Link>
+          <Pressable accessibilityRole="button" onPress={openPreferences}>
             <Text style={styles.legal}>{t('profile.cookiePreferences')}</Text>
           </Pressable>
         </View>

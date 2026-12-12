@@ -1,15 +1,18 @@
+import { Platform } from 'react-native';
+
 export const colors = {
   bg: '#EDE9E2',
   bgMuted: '#E3DED5',
   bgElevated: '#FAF8F4',
   ink: '#152018',
   inkMuted: '#5A645C',
-  inkFaint: '#8B948C',
+  /** WCAG AA (≥4.5:1) on bg / bgElevated (was #8B948C / #6B736C). */
+  inkFaint: '#4F574F',
   line: '#D2CBC0',
   brand: '#1F4D32',
   brandDark: '#143524',
   brandSoft: '#DCEADF',
-  accent: '#B85A2A',
+  accent: '#9A4A22',
   accentSoft: '#F3E4DA',
   danger: '#9B2F24',
   dangerSoft: '#F6E6E3',
@@ -41,12 +44,15 @@ export const radii = {
   pill: 999,
 };
 
+const webSans = 'DM Sans, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif';
+const webSerif = '"Source Serif 4", Georgia, "Times New Roman", serif';
+
 export const fonts = {
-  sans: 'DMSans_400Regular',
-  sansMedium: 'DMSans_500Medium',
-  sansBold: 'DMSans_700Bold',
-  display: 'SourceSerif4_600SemiBold',
-  displayBold: 'SourceSerif4_700Bold',
+  sans: Platform.select({ web: webSans, default: 'DMSans_400Regular' })!,
+  sansMedium: Platform.select({ web: webSans, default: 'DMSans_500Medium' })!,
+  sansBold: Platform.select({ web: webSans, default: 'DMSans_700Bold' })!,
+  display: Platform.select({ web: webSerif, default: 'SourceSerif4_600SemiBold' })!,
+  displayBold: Platform.select({ web: webSerif, default: 'SourceSerif4_700Bold' })!,
 };
 
 export const typography = {

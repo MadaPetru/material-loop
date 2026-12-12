@@ -11,6 +11,7 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
+import { Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import 'react-native-reanimated';
@@ -32,26 +33,46 @@ export const unstable_settings = {
   anchor: '(tabs)',
 };
 
-SplashScreen.preventAutoHideAsync();
+if (Platform.OS !== 'web') {
+  SplashScreen.preventAutoHideAsync();
+}
 
 export default function RootLayout() {
-  const [loaded, error] = useFonts({
-    DMSans_400Regular,
-    DMSans_500Medium,
-    DMSans_700Bold,
-    SourceSerif4_600SemiBold,
-    SourceSerif4_700Bold,
-  });
+  // Web: fonts load via CSS (display=swap) in +html.tsx — do not block first paint.
+  const [loaded, error] = useFonts(
+    Platform.OS === 'web'
+      ? {}
+      : {
+          DMSans_400Regular,
+          DMSans_500Medium,
+          DMSans_700Bold,
+          SourceSerif4_600SemiBold,
+          SourceSerif4_700Bold,
+        },
+  );
 
   useEffect(() => {
     if (error) throw error;
   }, [error]);
 
   useEffect(() => {
-    if (loaded) SplashScreen.hideAsync();
+    if (Platform.OS === 'web' || loaded) {
+      void SplashScreen.hideAsync();
+    }
   }, [loaded]);
 
-  if (!loaded) return null;
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const el = document.getElementById('boot-hero');
+    if (!el) return;
+    // Hide without removing from flow-impacted paints; fixed overlay → no CLS.
+    el.style.opacity = '0';
+    el.style.visibility = 'hidden';
+    const t = window.setTimeout(() => el.remove(), 500);
+    return () => window.clearTimeout(t);
+  }, []);
+
+  if (Platform.OS !== 'web' && !loaded) return null;
 
   return (
     <SafeAreaProvider>
@@ -82,7 +103,9 @@ function RootNavigator() {
       screenOptions={{
         headerStyle: { backgroundColor: colors.bg },
         headerTintColor: colors.ink,
-        headerTitleStyle: { fontFamily: 'DMSans_700Bold' },
+        headerTitleStyle: {
+          fontFamily: Platform.OS === 'web' ? 'DM Sans' : 'DMSans_700Bold',
+        },
         contentStyle: { backgroundColor: colors.bg },
       }}
     >

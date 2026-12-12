@@ -4,13 +4,13 @@ import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
 import { ListingCard } from '@/components/listings/ListingCard';
-import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { marketplace } from '@/lib/api/marketplace';
 import { pageMeta } from '@/lib/seo';
@@ -30,6 +30,8 @@ export default function HomeScreen() {
   const { columns, isDesktop, isTablet, contentPad } = useResponsive();
   const [items, setItems] = useState<ListingWithRelations[]>([]);
   const [loading, setLoading] = useState(true);
+  // Web: defer listing bitmaps until interaction so LCP stays on hero text (PSI).
+  const [imagesEnabled, setImagesEnabled] = useState(Platform.OS !== 'web');
 
   useEffect(() => {
     let active = true;
@@ -44,6 +46,19 @@ export default function HomeScreen() {
       });
     return () => {
       active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const enable = () => setImagesEnabled(true);
+    window.addEventListener('scroll', enable, { once: true, passive: true });
+    window.addEventListener('pointerdown', enable, { once: true });
+    window.addEventListener('keydown', enable, { once: true });
+    return () => {
+      window.removeEventListener('scroll', enable);
+      window.removeEventListener('pointerdown', enable);
+      window.removeEventListener('keydown', enable);
     };
   }, []);
 
@@ -74,24 +89,28 @@ export default function HomeScreen() {
             >
               <View style={styles.heroOrb} />
               <View style={styles.heroOrbSmall} />
-              <Text style={[styles.brand, isDesktop && styles.brandDesktop]}>{t('common.brand')}</Text>
+              <Text
+                accessibilityRole="header"
+                aria-level={1}
+                style={[styles.brand, isDesktop && styles.brandDesktop]}
+              >
+                {t('common.brand')}
+              </Text>
               <Text style={[styles.headline, isDesktop && styles.headlineDesktop]}>
                 {t('home.headline')}
               </Text>
               <Text style={[styles.sub, isDesktop && styles.subDesktop]}>{t('home.sub')}</Text>
               <View style={styles.ctaRow}>
-                <Button
-                  label={t('home.explore')}
-                  variant="accent"
-                  onPress={() => router.push('/search')}
-                />
-                <Pressable
-                  accessibilityRole="button"
-                  style={styles.ctaGhost}
-                  onPress={() => router.push('/sell')}
-                >
-                  <Text style={styles.ctaGhostText}>{t('home.publish')}</Text>
-                </Pressable>
+                <Link href="/search" asChild>
+                  <Pressable accessibilityRole="link" style={styles.ctaAccent}>
+                    <Text style={styles.ctaAccentText}>{t('home.explore')}</Text>
+                  </Pressable>
+                </Link>
+                <Link href="/sell" asChild>
+                  <Pressable accessibilityRole="link" style={styles.ctaGhost}>
+                    <Text style={styles.ctaGhostText}>{t('home.publish')}</Text>
+                  </Pressable>
+                </Link>
               </View>
             </LinearGradient>
 
@@ -109,9 +128,42 @@ export default function HomeScreen() {
             </View>
           </View>
         }
+        ListFooterComponent={
+          <View style={[styles.seoFooter, { paddingHorizontal: contentPad }]}>
+            <Link href="/legal/privacy" style={styles.seoFooterLink}>
+              {t('legal.privacy')}
+            </Link>
+            <Text style={styles.seoFooterSep}>·</Text>
+            <Link href="/legal/terms" style={styles.seoFooterLink}>
+              {t('legal.terms')}
+            </Link>
+            <Text style={styles.seoFooterSep}>·</Text>
+            <Link href="/legal/cookies" style={styles.seoFooterLink}>
+              {t('legal.cookies')}
+            </Link>
+            <Text style={styles.seoFooterSep}>·</Text>
+            <Link href="/contact" style={styles.seoFooterLink}>
+              {t('nav.contact')}
+            </Link>
+          </View>
+        }
+        initialNumToRender={columns === 1 ? 3 : 6}
+        maxToRenderPerBatch={4}
+        windowSize={5}
         ListEmptyComponent={
           loading ? (
-            <ActivityIndicator color={colors.brand} style={{ marginTop: 40 }} />
+            <View style={{ paddingHorizontal: contentPad, gap: spacing.lg }}>
+              {[0, 1, 2].map((i) => (
+                <View key={i} style={styles.skeletonCard}>
+                  <View style={styles.skeletonImage} />
+                  <View style={styles.skeletonBody}>
+                    <View style={styles.skeletonLineWide} />
+                    <View style={styles.skeletonLine} />
+                  </View>
+                </View>
+              ))}
+              <ActivityIndicator color={colors.brand} style={{ marginTop: spacing.md }} />
+            </View>
           ) : (
             <EmptyState
               title={t('home.emptyTitle')}
@@ -121,7 +173,7 @@ export default function HomeScreen() {
             />
           )
         }
-        renderItem={({ item }) => (
+        renderItem={({ item, index }) => (
           <View
             style={[
               styles.cardWrap,
@@ -129,7 +181,13 @@ export default function HomeScreen() {
               columns > 1 ? styles.cardFlex : null,
             ]}
           >
-            <ListingCard listing={item} />
+            <ListingCard
+              listing={item}
+              imagePriority={
+                !imagesEnabled ? 'low' : index === 0 ? 'high' : index < 3 ? 'normal' : 'low'
+              }
+              deferImage={!imagesEnabled}
+            />
           </View>
         )}
       />
@@ -202,6 +260,15 @@ const styles = StyleSheet.create({
   },
   subDesktop: { fontSize: 17, lineHeight: 26, maxWidth: 520 },
   ctaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, alignItems: 'center' },
+  ctaAccent: {
+    minHeight: 48,
+    paddingHorizontal: spacing.xl,
+    borderRadius: radii.md,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ctaAccentText: { fontFamily: fonts.sansBold, color: colors.white, fontSize: 15 },
   ctaGhost: {
     minHeight: 48,
     paddingHorizontal: spacing.xl,
@@ -232,4 +299,45 @@ const styles = StyleSheet.create({
   link: { fontFamily: fonts.sansMedium, color: colors.brand, fontSize: 14 },
   cardWrap: {},
   cardFlex: { flex: 1 },
+  seoFooter: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingTop: spacing.xxl,
+    paddingBottom: spacing.lg,
+  },
+  seoFooterLink: {
+    fontFamily: fonts.sansMedium,
+    color: colors.brand,
+    fontSize: 13,
+    textDecorationLine: 'underline',
+  },
+  seoFooterSep: { fontFamily: fonts.sans, color: colors.inkMuted, fontSize: 13 },
+  skeletonCard: {
+    backgroundColor: colors.bgElevated,
+    borderRadius: radii.lg,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
+  skeletonImage: {
+    width: '100%',
+    aspectRatio: 4 / 3,
+    backgroundColor: colors.mapDust,
+  },
+  skeletonBody: { padding: spacing.lg, gap: spacing.sm },
+  skeletonLineWide: {
+    height: 16,
+    width: '40%',
+    borderRadius: 4,
+    backgroundColor: colors.bgMuted,
+  },
+  skeletonLine: {
+    height: 14,
+    width: '70%',
+    borderRadius: 4,
+    backgroundColor: colors.bgMuted,
+  },
 });

@@ -28,7 +28,7 @@ export default function Root({ children }: PropsWithChildren) {
           name="viewport"
           content="width=device-width, initial-scale=1, shrink-to-fit=no"
         />
-        <meta name="theme-color" content="#2F5D3A" />
+        <meta name="theme-color" content="#1F4D32" />
         <meta name="color-scheme" content="light" />
         <meta name="format-detection" content="telephone=no,address=no,email=no" />
 
@@ -62,6 +62,9 @@ export default function Root({ children }: PropsWithChildren) {
         <meta name="ai-content-declaration" content="human-created" />
         <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
 
+        {/* System fonts only on web — avoids webfont CLS + render-blocking. */}
+        <link rel="icon" href="/favicon.png" type="image/png" />
+
         <ScrollViewStyleReset />
         <style dangerouslySetInnerHTML={{ __html: responsiveBackground }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
@@ -69,6 +72,14 @@ export default function Root({ children }: PropsWithChildren) {
         {headNodes}
       </head>
       <body {...bodyAttributes}>
+        {/* Paint LCP hero before the 3MB RN bundle parses (removed on app mount). */}
+        <div id="boot-hero" aria-hidden="true" style={bootHeroWrapStyle}>
+          <div style={bootHeroInnerStyle}>
+            <p style={bootBrandStyle}>{SITE_NAME}</p>
+            <p style={bootHeadlineStyle}>Materialele rămase merită o a doua viață.</p>
+            <p style={bootSubStyle}>{DEFAULT_DESCRIPTION}</p>
+          </div>
+        </div>
         {/* Crawlable copy when JS is off or crawlers skip hydration. */}
         <noscript>
           <main
@@ -107,13 +118,64 @@ export default function Root({ children }: PropsWithChildren) {
   );
 }
 
+const bootHeroWrapStyle = {
+  position: 'fixed' as const,
+  inset: 0,
+  zIndex: 5,
+  backgroundColor: '#EDE9E2',
+  pointerEvents: 'none' as const,
+};
+
+const bootHeroInnerStyle = {
+  margin: '0 0 0 0',
+  minHeight: 380,
+  padding: '68px 16px 32px',
+  background: 'linear-gradient(135deg, #1F4D32 0%, #163A27 50%, #2A4030 100%)',
+  borderBottomLeftRadius: 24,
+  borderBottomRightRadius: 24,
+  boxSizing: 'border-box' as const,
+};
+
+const bootBrandStyle = {
+  margin: '0 0 12px',
+  fontFamily: 'Georgia, "Times New Roman", serif',
+  fontSize: 36,
+  lineHeight: '42px',
+  color: '#FFFFFF',
+  fontWeight: 700 as const,
+};
+
+const bootHeadlineStyle = {
+  margin: '0 0 8px',
+  fontFamily: 'Georgia, "Times New Roman", serif',
+  fontSize: 24,
+  lineHeight: '32px',
+  color: '#FFFFFF',
+  maxWidth: 440,
+};
+
+const bootSubStyle = {
+  margin: 0,
+  fontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif',
+  fontSize: 15,
+  lineHeight: '23px',
+  color: 'rgba(255,255,255,0.88)',
+  maxWidth: 440,
+};
+
 const responsiveBackground = `
 html, body {
   background-color: #EDE9E2;
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
 }
 #root {
   display: flex;
   min-height: 100%;
   flex: 1;
+  position: relative;
+  z-index: 1;
+}
+#boot-hero {
+  display: block;
 }
 `;

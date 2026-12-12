@@ -37,7 +37,16 @@ function unavailableCopy(
   return null;
 }
 
-export function ListingCard({ listing }: { listing: ListingWithRelations }) {
+export function ListingCard({
+  listing,
+  imagePriority = 'normal',
+  deferImage = false,
+}: {
+  listing: ListingWithRelations;
+  imagePriority?: 'low' | 'normal' | 'high';
+  /** When true, keep the cover placeholder (helps keep LCP on hero text). */
+  deferImage?: boolean;
+}) {
   const { t, locale } = useLocale();
   const [hovered, setHovered] = useState(false);
   const photo = resolveListingCoverUrl(
@@ -57,13 +66,8 @@ export function ListingCard({ listing }: { listing: ListingWithRelations }) {
     <Link href={`/listing/${listing.id}`} asChild>
       <Pressable
         accessibilityRole="link"
-        accessibilityLabel={
-          unavailable
-            ? `${listing.title}, ${price}. ${unavailable.full}`
-            : `${listing.title}, ${price}`
-        }
-        accessibilityHint={unavailable?.full}
-        // Native browser tooltip on web hover
+        // Let the accessible name come from visible text (avoids
+        // label-content-name-mismatch). Keep a native tooltip for unavailable.
         {...(Platform.OS === 'web' && unavailable
           ? ({ title: unavailable.full } as object)
           : null)}
@@ -76,12 +80,22 @@ export function ListingCard({ listing }: { listing: ListingWithRelations }) {
         ]}
       >
         <View style={styles.imageWrap}>
-          <Image
-            source={{ uri: photo }}
-            style={[styles.image, unavailable && styles.imageDimmed]}
-            contentFit="cover"
-            transition={200}
-          />
+          {deferImage ? (
+            <View
+              style={[styles.image, styles.imagePlaceholder]}
+              accessibilityLabel={listing.title}
+            />
+          ) : (
+            <Image
+              source={{ uri: photo }}
+              style={[styles.image, unavailable && styles.imageDimmed]}
+              contentFit="cover"
+              priority={imagePriority}
+              recyclingKey={listing.id}
+              transition={imagePriority === 'high' ? 0 : 200}
+              accessibilityLabel={listing.title}
+            />
+          )}
           {listing.isFree && !unavailable ? (
             <View style={styles.badge}>
               <Text style={styles.badgeText}>{t('common.free')}</Text>
@@ -140,6 +154,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.mapDust,
   },
   image: { width: '100%', height: '100%' },
+  imagePlaceholder: { backgroundColor: colors.mapDust },
   imageDimmed: { opacity: 0.72 },
   badge: {
     position: 'absolute',
@@ -170,7 +185,7 @@ const styles = StyleSheet.create({
     lineHeight: 16,
   },
   body: { padding: spacing.lg, gap: spacing.xs },
-  price: { fontFamily: fonts.sansBold, color: colors.accent, fontSize: 17 },
+  price: { fontFamily: fonts.sansBold, color: colors.brandDark, fontSize: 17 },
   priceMuted: { color: colors.inkMuted },
   title: { fontFamily: fonts.sansMedium, color: colors.ink, fontSize: 15, lineHeight: 21 },
   meta: { fontFamily: fonts.sans, color: colors.inkMuted, fontSize: 12, lineHeight: 17 },

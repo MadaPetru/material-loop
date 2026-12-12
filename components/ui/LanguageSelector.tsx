@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useLocale } from '@/contexts/LocaleContext';
 import type { AppLocale } from '@/lib/i18n';
 import { colors, fonts, radii, spacing } from '@/lib/theme';
@@ -19,9 +19,12 @@ export function LanguageSelector() {
         return (
           <Pressable
             key={code}
-            accessibilityRole="button"
-            accessibilityState={{ selected: active }}
-            accessibilityLabel={t(`language.${code}`)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: active, checked: active }}
+            // Visible label must match accessible name (Lighthouse label-content-name-mismatch).
+            accessibilityLabel={code.toUpperCase()}
+            // RN Web omits aria-checked for role=radio unless set explicitly.
+            {...(Platform.OS === 'web' ? ({ 'aria-checked': active } as object) : null)}
             onPress={() => setLocale(code)}
             style={[styles.chip, active && styles.active]}
           >
@@ -43,9 +46,13 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
   },
   chip: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
+    minWidth: 44,
+    minHeight: 44,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
     borderRadius: radii.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   active: {
     backgroundColor: colors.bgElevated,
@@ -53,7 +60,7 @@ const styles = StyleSheet.create({
   text: {
     fontFamily: fonts.sansMedium,
     fontSize: 12,
-    color: colors.inkFaint,
+    color: colors.inkMuted,
   },
   textActive: {
     color: colors.ink,

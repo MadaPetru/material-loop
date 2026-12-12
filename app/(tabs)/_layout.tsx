@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
-import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { Tabs, router } from 'expo-router';
-import { Platform, View, StyleSheet } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { DesktopNav } from '@/components/layout/DesktopNav';
 import { LanguageSelector } from '@/components/ui/LanguageSelector';
 import { useAuth } from '@/contexts/AuthContext';
@@ -10,11 +9,29 @@ import { useUnreadMessages } from '@/contexts/UnreadMessagesContext';
 import { colors, fonts } from '@/lib/theme';
 import { useResponsive } from '@/lib/useResponsive';
 
-function TabIcon(props: {
-  name: React.ComponentProps<typeof FontAwesome>['name'];
-  color: string;
-}) {
-  return <FontAwesome size={22} style={{ marginBottom: -2 }} name={props.name} color={props.color} />;
+/** Lightweight glyphs — avoids loading FontAwesome.ttf on first paint (LCP/font-display). */
+const TAB_GLYPHS = {
+  home: '⌂',
+  search: '⌕',
+  'plus-circle': '+',
+  heart: '♥',
+  comments: '☰',
+  envelope: '✉',
+  shield: '⚙',
+  bullhorn: '◎',
+  user: '☺',
+} as const;
+
+function TabIcon(props: { name: keyof typeof TAB_GLYPHS; color: string }) {
+  return (
+    <Text
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{ color: props.color, fontSize: 18, marginBottom: -2, lineHeight: 22 }}
+    >
+      {TAB_GLYPHS[props.name]}
+    </Text>
+  );
 }
 
 export default function TabLayout() {

@@ -383,7 +383,7 @@ const styles = StyleSheet.create({
   missing: { fontFamily: fonts.sans, color: colors.inkMuted },
   hero: { width: '100%', height: 280, backgroundColor: colors.mapDust },
   body: { padding: spacing.xl, gap: spacing.sm },
-  price: { fontFamily: fonts.sansBold, fontSize: 24, color: colors.accent },
+  price: { fontFamily: fonts.sansBold, fontSize: 24, color: colors.brandDark },
   title: { fontFamily: fonts.display, fontSize: 28, color: colors.ink, lineHeight: 34 },
   badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.xs },
   statusPill: {

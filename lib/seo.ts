@@ -30,7 +30,7 @@ export const DEFAULT_KEYWORDS = [
   'leftover building materials',
 ] as const;
 
-export const OG_IMAGE_PATH = '/og-image.png';
+export const OG_IMAGE_PATH = '/og-image.jpg';
 export const OG_IMAGE_URL = `${SITE_URL}${OG_IMAGE_PATH}`;
 
 export function absoluteUrl(path = '/'): string {
@@ -63,6 +63,12 @@ export function pageMeta({
       : `${title} | ${SITE_NAME}`
     : DEFAULT_TITLE;
   const url = absoluteUrl(path);
+  // Preview / non-production hosts should not compete with the canonical domain.
+  const isPreviewHost =
+    typeof process !== 'undefined' &&
+    process.env?.VERCEL_ENV != null &&
+    process.env.VERCEL_ENV !== 'production';
+  const blockIndexing = noIndex || isPreviewHost;
 
   return {
     title: fullTitle,
@@ -74,7 +80,7 @@ export function pageMeta({
     publisher: SITE_NAME,
     category: 'marketplace',
     referrer: 'origin-when-cross-origin',
-    robots: noIndex
+    robots: blockIndexing
       ? { index: false, follow: false, googleBot: { index: false, follow: false } }
       : {
           index: true,
@@ -105,10 +111,10 @@ export function pageMeta({
         {
           url: image,
           secureUrl: image,
-          width: 1024,
-          height: 1024,
+          width: 1200,
+          height: 630,
           alt: `${SITE_NAME} — materiale de construcții rămase`,
-          type: 'image/png',
+          type: 'image/jpeg',
         },
       ],
     },
@@ -119,8 +125,8 @@ export function pageMeta({
       images: [image],
     },
     icons: {
-      icon: '/favicon.ico',
-      apple: '/og-image.png',
+      icon: [{ url: '/favicon.png', type: 'image/png' }],
+      apple: '/favicon.png',
     },
   };
 }
