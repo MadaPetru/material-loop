@@ -3,6 +3,7 @@ import { corsHeadersFor } from '../_shared/cors.ts';
 import {
   createEmailProviderFromEnv,
   loadEmailBudgetConfig,
+  parseEmailAddress,
   utcDayKey,
   utcMonthKey,
   type EmailProvider,
@@ -144,8 +145,9 @@ function escapeHtml(s: string) {
     .replace(/"/g, '&quot;');
 }
 
-function buildMessage(ad: AdRow, recipientName: string) {
-  const greeting = recipientName ? `Bună ziua, ${recipientName},` : 'Bună ziua,';
+/** Shared body for BCC broadcasts (no per-recipient personalization). */
+function buildBroadcastMessage(ad: AdRow) {
+  const greeting = 'Bună ziua,';
   const body = ad.body.trim();
   const text = `${greeting}\n\n${body}\n\n${SITE_URL}`;
   const html = `
@@ -157,6 +159,8 @@ function buildMessage(ad: AdRow, recipientName: string) {
   `;
   return { subject: ad.title, text, html };
 }
+
+const BCC_CHUNK = 40;
 
 async function loadDeliverySettings(admin: SupabaseClient) {
   const budget = loadEmailBudgetConfig();
@@ -257,37 +261,57 @@ async function processCampaign(
   let emailSent = 0;
   const errors: string[] = [];
 
-  for (const p of batch) {
-    if (!email || !p.email) continue;
-    try {
-      const content = buildMessage(ad as AdRow, p.display_name ?? '');
-      await email.send({
-        to: p.email,
-        subject: content.subject,
-        html: content.html,
-        text: content.text,
-        tags: [
-          { name: 'category', value: 'holiday_campaign' },
-          { name: 'campaign', value: campaignKey },
-        ],
-      });
-      const { error: logError } = await admin.from('holiday_campaign_sends').insert({
-        campaign_key: campaignKey,
-        campaign_year: campaignYear,
-        user_id: p.id,
-      });
-      if (logError && !/duplicate|unique/i.test(logError.message)) throw logError;
+  if (email && batch.length) {
+    const content = buildBroadcastMessage(ad as AdRow);
+    const visibleTo =
+      parseEmailAddress(Deno.env.get('EMAIL_FROM') ?? '') ||
+      (Deno.env.get('SMTP_USER') ?? '').trim().toLowerCase();
+    if (!visibleTo) {
+      return {
+        campaignKey,
+        campaignYear,
+        skipped: 'missing_EMAIL_FROM_or_SMTP_USER',
+        emailSent: 0,
+        remaining: candidates.length,
+      };
+    }
 
-      await admin.from('listing_alert_log').insert({
-        listing_id: null,
-        user_id: p.id,
-        channel: 'email',
-        source: 'holiday_campaign',
-      });
+    for (let i = 0; i < batch.length; i += BCC_CHUNK) {
+      const chunk = batch.slice(i, i + BCC_CHUNK);
+      const bcc = chunk.map((p) => p.email!).filter(Boolean);
+      if (!bcc.length) continue;
+      try {
+        // Broadcast: To = self, recipients in BCC (privacy).
+        await email.send({
+          to: visibleTo,
+          bcc,
+          subject: content.subject,
+          html: content.html,
+          text: content.text,
+          tags: [
+            { name: 'category', value: 'holiday_campaign' },
+            { name: 'campaign', value: campaignKey },
+          ],
+        });
+        for (const p of chunk) {
+          const { error: logError } = await admin.from('holiday_campaign_sends').insert({
+            campaign_key: campaignKey,
+            campaign_year: campaignYear,
+            user_id: p.id,
+          });
+          if (logError && !/duplicate|unique/i.test(logError.message)) throw logError;
 
-      emailSent += 1;
-    } catch (e) {
-      errors.push(e instanceof Error ? e.message : String(e));
+          await admin.from('listing_alert_log').insert({
+            listing_id: null,
+            user_id: p.id,
+            channel: 'email',
+            source: 'holiday_campaign',
+          });
+          emailSent += 1;
+        }
+      } catch (e) {
+        errors.push(e instanceof Error ? e.message : String(e));
+      }
     }
   }
 

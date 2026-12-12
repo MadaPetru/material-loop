@@ -1,4 +1,3 @@
-import { createResendProvider } from './resend.ts';
 import { createSmtpProvider } from './smtp.ts';
 import type { EmailProvider } from './types.ts';
 
@@ -16,17 +15,13 @@ function envInt(name: string, fallback: number) {
 }
 
 /**
- * Free-tier-safe defaults sized under Resend's typical free plan
- * (~100/day, ~3_000/month). Override via Edge secrets without redeploying logic.
+ * Soft caps for free-tier pacing (Gmail ~100–500/day depending on account).
+ * Override via Edge secrets without redeploying logic.
  */
 export type EmailBudgetConfig = {
-  /** Soft ceiling per UTC day (default 80). */
   dayLimit: number;
-  /** Soft ceiling per UTC calendar month (default 2_800). */
   monthLimit: number;
-  /** Max emails for a single listing alert fan-out (default 40). */
   maxPerListing: number;
-  /** Max area-alert emails a single user may receive per UTC day (default 5). */
   maxPerUserPerDay: number;
 };
 
@@ -39,36 +34,35 @@ export function loadEmailBudgetConfig(): EmailBudgetConfig {
   };
 }
 
+/** Extract bare address from `Name <email@x>` or plain email. */
+export function parseEmailAddress(from: string): string {
+  const m = from.match(/<([^>]+)>/);
+  return (m?.[1] || from).trim().toLowerCase();
+}
+
 /**
- * Factory: pick provider from EMAIL_PROVIDER without touching alert logic.
- * - resend (default): RESEND_API_KEY + EMAIL_FROM (+ optional EMAIL_REPLY_TO)
- * - smtp: SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, EMAIL_FROM (+ optional EMAIL_REPLY_TO)
+ * SMTP-only factory (Gmail App Password recommended).
+ * Required: SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, EMAIL_FROM
+ * Optional: EMAIL_REPLY_TO, SMTP_SECURE
  */
 export function createEmailProviderFromEnv(): EmailProvider {
-  const provider = (env('EMAIL_PROVIDER', 'resend') || 'resend').toLowerCase();
-  const from = env('EMAIL_FROM') || env('RESEND_FROM_EMAIL');
-  const replyTo = env('EMAIL_REPLY_TO') || env('RESEND_REPLY_TO');
+  const from = env('EMAIL_FROM');
+  const replyTo = env('EMAIL_REPLY_TO') || parseEmailAddress(from);
+  const port = envInt('SMTP_PORT', 465);
+  const secureRaw = env('SMTP_SECURE');
+  const secure =
+    secureRaw !== ''
+      ? secureRaw.toLowerCase() === 'true'
+      : port === 465;
 
-  if (provider === 'smtp') {
-    return createSmtpProvider({
-      host: env('SMTP_HOST'),
-      port: envInt('SMTP_PORT', 587),
-      user: env('SMTP_USER'),
-      pass: env('SMTP_PASS'),
-      from,
-      replyTo,
-      secure: env('SMTP_SECURE', 'false').toLowerCase() === 'true',
-    });
-  }
-
-  if (provider !== 'resend') {
-    throw new Error(`Unsupported EMAIL_PROVIDER="${provider}". Use "resend" or "smtp".`);
-  }
-
-  return createResendProvider({
-    apiKey: env('RESEND_API_KEY'),
+  return createSmtpProvider({
+    host: env('SMTP_HOST', 'smtp.gmail.com'),
+    port,
+    user: env('SMTP_USER'),
+    pass: env('SMTP_PASS'),
     from,
     replyTo,
+    secure,
   });
 }
 

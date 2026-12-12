@@ -125,55 +125,52 @@ curl -X POST "$env:EXPO_PUBLIC_SUPABASE_URL/functions/v1/stats-email" -H "x-stat
     - Sync hosted Auth settings with local config: Dashboard → **Authentication** → **Rate Limits** → sign-in/sign-up **10 / 5 min / IP**; email send minimum interval **60s**.
     - CAPTCHA is off for now. Next anti-farming step when ready: enable email confirmations (`enable_confirmations`) and/or Cloudflare Turnstile in Dashboard → Auth → Bot and Abuse Protection.
     - After pulling edge changes, redeploy: `npx supabase functions deploy delete-account` and `npx supabase functions deploy stats-email --no-verify-jwt`.
-11. **Alerte anunțuri pe județ** (email + push — migrări `023`–`024`, Edge Function `notify-new-listing`):
-    - Când un anunț organic devine `active`, utilizatorii din **același județ** (prefix `city_id`) primesc alertă pe canalele activate în Profil → Editează profil.
-    - Email folosește un **provider schimbabil** (implicit **Resend** free tier; poți trece pe SMTP fără schimbări de logică).
-    - Limite anti-overuse (sub ~100/zi și ~3000/lună Resend): `EMAIL_DAY_LIMIT=80`, `EMAIL_MONTH_LIMIT=2800`, `EMAIL_MAX_PER_LISTING=40`, `EMAIL_MAX_PER_USER_PER_DAY=5`.
-    - Deploy:
+11. **Email (Gmail SMTP) + alerte anunțuri / sărbători** (migrări `023`–`024`, `029`–`030`):
+    - Trimiterile automate rulează pe **Supabase Edge Functions** cu **nodemailer → smtp.gmail.com** (App Password). Fără Resend.
+    - Cont Google: 2-Step Verification → App passwords → copiază cele 16 caractere (nu comita parola în git).
+    - Alerte județ (`notify-new-listing`): 1:1 `To` = destinatar.
+    - Broadcast sărbători (`holiday-campaign`): `To` = adresa ta, destinatarii în **BCC** (chunk-uri de 40).
+    - Limite soft: `EMAIL_DAY_LIMIT=80`, `EMAIL_MONTH_LIMIT=2800`, `EMAIL_MAX_PER_LISTING=40`, `EMAIL_MAX_PER_USER_PER_DAY=5`.
 
-```bash
-npx supabase db push
+```powershell
+# 1) Secrets pe Supabase (înlocuiește SMTP_PASS + adresa Gmail/Workspace)
+npx supabase secrets set `
+  EMAIL_FROM="MaterialLoop <mada.petru@digitalexplorer.ro>" `
+  EMAIL_REPLY_TO="mada.petru@digitalexplorer.ro" `
+  SMTP_HOST="smtp.gmail.com" `
+  SMTP_PORT="465" `
+  SMTP_SECURE="true" `
+  SMTP_USER="mada.petru@digitalexplorer.ro" `
+  SMTP_PASS="xxxx xxxx xxxx xxxx"
+
+# 2) Șterge secretele Resend (dacă există)
+npx supabase secrets unset RESEND_API_KEY RESEND_FROM_EMAIL RESEND_REPLY_TO EMAIL_PROVIDER
+
+# 3) Deploy functions
 npx supabase functions deploy notify-new-listing --no-verify-jwt
-# Paste your real Resend key (starts with re_) in place of PASTE_RESEND_KEY.
-# No verified domain: From = onboarding@resend.dev, Reply-To = your real inbox.
-# Resend only delivers to your Resend account email until a domain is verified.
-npx supabase secrets set EMAIL_PROVIDER=resend RESEND_API_KEY=PASTE_RESEND_KEY EMAIL_FROM="MaterialLoop <onboarding@resend.dev>" EMAIL_REPLY_TO="mada.petru@digitalexplorer.ro"
-```
-
-    - Test drain queue / cron (recomandat la 1–2 min):
-
-```bash
-curl -X POST "$env:EXPO_PUBLIC_SUPABASE_URL/functions/v1/notify-new-listing" -H "x-listing-alert-secret: YOUR_SECRET"
-```
-
-    - Schimbă pe SMTP (Brevo / SendGrid / SES / propriu):
-
-```bash
-npx supabase secrets set EMAIL_PROVIDER=smtp SMTP_HOST=smtp.example.com SMTP_PORT=587 SMTP_USER=… SMTP_PASS=… EMAIL_FROM="MaterialLoop <alerts@yourdomain.ro>"
-```
-
-    - Push: necesită development/production build (`expo-notifications`); pe web nu se înregistrează token. Rebuild nativ după adăugarea pluginului.
-    - **Emailuri de sărbători** (migrări `029`–`030`, Edge Function `holiday-campaign`): la Crăciun / An Nou / Paște ortodox / 1 Dec / 1 Mai, sistemul trimite șablonul activ din Marketing tuturor utilizatorilor reali (non-seed) până la cota free-tier; continuă în zilele următoare (fereastră 14 zile). Admin → Marketing arată data următoare și zilele rămase.
-
-```bash
 npx supabase functions deploy holiday-campaign --no-verify-jwt
-npx supabase secrets set HOLIDAY_CAMPAIGN_SECRET=long-random
-# Cron zilnic ~12:05 Europe/Bucharest (ex. 10:05 UTC iarna):
-# curl -X POST "$SUPABASE_URL/functions/v1/holiday-campaign" -H "x-holiday-campaign-secret: $HOLIDAY_CAMPAIGN_SECRET"
 ```
-
-    - Admin → Marketing (sau Utilizatori) arată analytics email: provider, From, cotă free-tier rămasă, volum pe sursă, ultimele trimiteri (migrare `026`+`029`). `email_delivery_settings` From (production already set):
 
 ```sql
+-- 4) UI Admin (From afișat)
 update email_delivery_settings
-set provider = 'resend',
-    from_email = 'MaterialLoop <onboarding@resend.dev>',
-    notes = 'From: onboarding@resend.dev · Reply-To: mada.petru@digitalexplorer.ro',
+set provider = 'smtp',
+    from_email = 'MaterialLoop <mada.petru@digitalexplorer.ro>',
+    notes = 'SMTP Gmail · From/Reply-To: mada.petru@digitalexplorer.ro',
     updated_at = now()
 where id = 1;
 ```
 
-    - **Vercel:** nu pune `EMAIL_FROM` / `RESEND_*` acolo — trimiterile rulează pe **Supabase Edge Functions**, nu pe Vercel. Pe Vercel rămân doar `EXPO_PUBLIC_SUPABASE_URL` + `EXPO_PUBLIC_SUPABASE_ANON_KEY`.
+    - Test drain / cron:
+
+```powershell
+curl.exe -X POST "$env:EXPO_PUBLIC_SUPABASE_URL/functions/v1/notify-new-listing" -H "x-listing-alert-secret: YOUR_SECRET"
+# Holiday (forțat, doar test):
+# curl.exe -X POST ".../holiday-campaign" -H "x-holiday-campaign-secret: YOUR_SECRET" -H "Content-Type: application/json" -d "{\"forceCampaignKey\":\"holiday_christmas\"}"
+```
+
+    - Push: necesită development/production build (`expo-notifications`); pe web nu se înregistrează token.
+    - **Vercel:** nu pune `SMTP_*` / `EMAIL_*` acolo — mailul nu trece prin Vercel. Pe Vercel rămân doar `EXPO_PUBLIC_SUPABASE_URL` + `EXPO_PUBLIC_SUPABASE_ANON_KEY`.
 
 ## Deploy web (Vercel) — Preview → Production
 

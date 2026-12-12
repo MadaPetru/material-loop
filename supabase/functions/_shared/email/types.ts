@@ -1,12 +1,15 @@
-/** Provider-agnostic email payload. Swap backends without changing callers. */
+/** Provider-agnostic email payload. SMTP-only (Gmail / any SMTP relay). */
 export type EmailMessage = {
+  /** Visible To — for broadcasts use your own address; put recipients in bcc. */
   to: string;
   subject: string;
   html: string;
   text: string;
-  /** Optional override; falls back to provider default (EMAIL_REPLY_TO). */
+  /** Blind-copy recipients (broadcasts / privacy). */
+  bcc?: string | string[];
+  /** Optional override; falls back to EMAIL_REPLY_TO. */
   replyTo?: string;
-  /** Optional tags for provider analytics / filtering */
+  /** Optional tags (ignored by SMTP; kept for call-site compatibility). */
   tags?: Array<{ name: string; value: string }>;
 };
 

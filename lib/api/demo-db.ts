@@ -508,8 +508,8 @@ export const demoDb = {
     ]);
     const now = new Date();
     return {
-      provider: 'resend',
-      fromEmail: 'MaterialLoop <onboarding@resend.dev>',
+      provider: 'smtp',
+      fromEmail: 'MaterialLoop <mada.petru@digitalexplorer.ro>',
       notes: 'Demo — fără trimiteri reale SMTP.',
       dayLimit: 80,
       monthLimit: 2800,

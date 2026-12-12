@@ -1,22 +1,21 @@
 -- Ops notes for area listing alerts (Edge Function notify-new-listing).
--- See README section "Alerte anunțuri pe județ".
+-- See README section email / Gmail SMTP.
 --
--- Required secrets (Resend free tier by default):
+-- Required secrets (Gmail App Password):
 --   LISTING_ALERT_SECRET
---   EMAIL_PROVIDER=resend          (or smtp)
---   RESEND_API_KEY
---   EMAIL_FROM / RESEND_FROM_EMAIL  (verified domain or Resend onboarding address)
+--   SMTP_HOST=smtp.gmail.com
+--   SMTP_PORT=465
+--   SMTP_SECURE=true
+--   SMTP_USER=you@gmail.com
+--   SMTP_PASS=<16-char app password>
+--   EMAIL_FROM="MaterialLoop <you@gmail.com>"
+--   EMAIL_REPLY_TO=you@gmail.com
 --
--- Optional free-tier caps (defaults keep you under ~100/day and ~3000/month):
+-- Optional caps:
 --   EMAIL_DAY_LIMIT=80
 --   EMAIL_MONTH_LIMIT=2800
 --   EMAIL_MAX_PER_LISTING=40
 --   EMAIL_MAX_PER_USER_PER_DAY=5
---
--- Switch to any SMTP relay later (no code change beyond secrets):
---   EMAIL_PROVIDER=smtp
---   SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASS EMAIL_FROM
---   SMTP_SECURE=true   (optional; default true when port 465)
 --
 -- Deploy:
 --   npx supabase functions deploy notify-new-listing --no-verify-jwt

@@ -16,8 +16,8 @@ import { checkEdgeRateLimit, clientIp } from '../_shared/rateLimit.ts';
  *   - Cron / queue drain: header x-listing-alert-secret (or Bearer secret)
  *   - Seller publish path: user JWT (must own the listing)
  *
- * Email provider is swappable via EMAIL_PROVIDER=resend|smtp (see _shared/email).
- * Free-tier caps: EMAIL_DAY_LIMIT, EMAIL_MONTH_LIMIT, EMAIL_MAX_PER_LISTING, EMAIL_MAX_PER_USER_PER_DAY.
+ * Email via Gmail SMTP (see _shared/email). 1:1 To per recipient for area alerts.
+ * Caps: EMAIL_DAY_LIMIT, EMAIL_MONTH_LIMIT, EMAIL_MAX_PER_LISTING, EMAIL_MAX_PER_USER_PER_DAY.
  */
 
 const SITE_URL = 'https://www.materialloop.website';
@@ -281,7 +281,7 @@ async function processListing(
     }
   }
 
-  // Push: no Resend quota impact; still dedupe + respect prefs.
+  // Push: separate from SMTP quota; still dedupe + respect prefs.
   const pushRecipients = recipients.filter((p) => p.notify_push_new_listings);
   let pushSent = 0;
   if (pushRecipients.length) {
