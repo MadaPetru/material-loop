@@ -12,6 +12,15 @@ export type RoleDefinition = {
   createdAt?: string;
 };
 
+export type HolidayCampaignSendResult = {
+  campaignKey: string;
+  campaignYear: number;
+  emailSent: number;
+  remaining: number;
+  skipped?: string;
+  errors?: string[];
+};
+
 export type MarketingAd = {
   id: string;
   title: string;

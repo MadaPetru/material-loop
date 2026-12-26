@@ -311,6 +311,15 @@ export type TranslationDict = {
     systemHolidayBadge: string;
     systemHolidayMeta: string;
     systemHolidayHint: string;
+    sendHoliday: string;
+    sendHolidayTitle: string;
+    sendHolidayBody: string;
+    sendHolidaySent: string;
+    sendHolidayAllSent: string;
+    sendHolidayInactive: string;
+    sendHolidayQuota: string;
+    sendHolidayNoProvider: string;
+    sendHolidayPartial: string;
     holidayScheduleSection: string;
     holidayScheduleHint: string;
     holidayScheduleNext: string;

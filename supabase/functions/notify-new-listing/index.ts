@@ -14,6 +14,7 @@ import { checkEdgeRateLimit, clientIp } from '../_shared/rateLimit.ts';
  *
  * Auth:
  *   - Cron / queue drain: header x-listing-alert-secret (or Bearer secret)
+ *   - Cron ticket: body.cron_token issued by public.invoke_listing_alert_cron()
  *   - Seller publish path: user JWT (must own the listing)
  *
  * Email via Gmail SMTP (see _shared/email). 1:1 To per recipient for area alerts.
@@ -60,6 +61,22 @@ function authorizeSecret(req: Request) {
   const auth = req.headers.get('Authorization') ?? '';
   if (auth === `Bearer ${secret}`) return true;
   return false;
+}
+
+async function consumeCronTicket(admin: SupabaseClient, token: string) {
+  const trimmed = token.trim();
+  if (!/^[0-9a-f-]{36}$/i.test(trimmed)) return false;
+  const cutoff = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+  const { data, error } = await admin
+    .from('listing_alert_cron_tickets')
+    .update({ used_at: new Date().toISOString() })
+    .eq('token', trimmed)
+    .is('used_at', null)
+    .gte('created_at', cutoff)
+    .select('token')
+    .maybeSingle();
+  if (error) throw error;
+  return !!data;
 }
 
 function escapeHtml(s: string) {
@@ -408,9 +425,14 @@ Deno.serve(async (req) => {
         : '';
 
     const secretOk = authorizeSecret(req);
+    const cronToken =
+      typeof body === 'object' && body && 'cron_token' in body
+        ? String((body as { cron_token: unknown }).cron_token || '')
+        : '';
+    const cronOk = !secretOk && cronToken ? await consumeCronTicket(admin, cronToken) : false;
     let sellerOk = false;
 
-    if (!secretOk) {
+    if (!secretOk && !cronOk) {
       const authHeader = req.headers.get('Authorization');
       if (!authHeader || !anonKey) {
         return new Response(JSON.stringify({ error: 'Unauthorized' }), {
@@ -447,7 +469,7 @@ Deno.serve(async (req) => {
       sellerOk = true;
     }
 
-    if (!secretOk && !sellerOk) {
+    if (!secretOk && !cronOk && !sellerOk) {
       return new Response(JSON.stringify({ error: 'Unauthorized' }), {
         status: 401,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -464,7 +486,7 @@ Deno.serve(async (req) => {
 
     const results: unknown[] = [];
 
-    if (listingId) {
+    if (listingId && !cronOk) {
       const listing = await loadListing(admin, listingId);
       if (!listing) {
         return new Response(JSON.stringify({ error: 'Listing not found' }), {
@@ -484,15 +506,20 @@ Deno.serve(async (req) => {
       results.push(await processListing(admin, email, listing));
     } else {
       // Drain pending queue (cron path).
+      const staleBefore = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
       const { data: jobs, error: jobsError } = await admin
         .from('listing_alert_jobs')
-        .select('listing_id')
+        .select('listing_id, created_at')
         .is('processed_at', null)
         .order('created_at', { ascending: true })
         .limit(20);
       if (jobsError) throw jobsError;
 
       for (const job of jobs ?? []) {
+        if (String(job.created_at ?? '') < staleBefore) {
+          await markJob(admin, job.listing_id as string, 'skipped: stale job');
+          continue;
+        }
         const listing = await loadListing(admin, job.listing_id as string);
         if (!listing || listing.status !== 'active' || listing.is_seed) {
           await markJob(admin, job.listing_id as string, 'skipped: not active organic');

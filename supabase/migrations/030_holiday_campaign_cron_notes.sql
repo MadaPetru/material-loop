@@ -18,9 +18,7 @@
 --     -H "Content-Type: application/json" \
 --     -d '{"forceCampaignKey":"holiday_christmas","forceYear":2026}'
 --
--- Suggested cron (daily ~12:05 Europe/Bucharest ≈ 10:05 UTC winter / 09:05 UTC summer):
---   5 10 * * *
---   curl -X POST "$SUPABASE_URL/functions/v1/holiday-campaign" \
---     -H "x-holiday-campaign-secret: $HOLIDAY_CAMPAIGN_SECRET"
+-- Hourly cron is installed by migrations 032 + 033
+-- (pg_cron job holiday-campaign-hourly at minute 5; sends from 12:00 Bucharest).
 
 select 1;

@@ -125,11 +125,11 @@ curl -X POST "$env:EXPO_PUBLIC_SUPABASE_URL/functions/v1/stats-email" -H "x-stat
     - Sync hosted Auth settings with local config: Dashboard → **Authentication** → **Rate Limits** → sign-in/sign-up **10 / 5 min / IP**; email send minimum interval **60s**.
     - CAPTCHA is off for now. Next anti-farming step when ready: enable email confirmations (`enable_confirmations`) and/or Cloudflare Turnstile in Dashboard → Auth → Bot and Abuse Protection.
     - After pulling edge changes, redeploy: `npx supabase functions deploy delete-account` and `npx supabase functions deploy stats-email --no-verify-jwt`.
-11. **Email (Gmail SMTP) + alerte anunțuri / sărbători** (migrări `023`–`024`, `029`–`030`):
+11. **Email (Gmail SMTP) + alerte anunțuri / sărbători** (migrări `023`–`024`, `029`–`032`):
     - Trimiterile automate rulează pe **Supabase Edge Functions** cu **nodemailer → smtp.gmail.com** (App Password). Fără Resend.
     - Cont Google: 2-Step Verification → App passwords → copiază cele 16 caractere (nu comita parola în git).
     - Alerte județ (`notify-new-listing`): 1:1 `To` = destinatar.
-    - Broadcast sărbători (`holiday-campaign`): `To` = adresa ta, destinatarii în **BCC** (chunk-uri de 40).
+    - Broadcast sărbători (`holiday-campaign`): `To` = adresa ta, destinatarii în **BCC** (chunk-uri de 40). Migrările `032`–`033` programează `holiday-campaign-hourly` (pg_cron, trimite de la 12:00 București) și `listing-alert-drain` (la 2 minute). Din Admin → Marketing, șabloanele de sistem au și butonul **Trimite acum**.
     - Limite soft (Gmail personal ~100/zi): `EMAIL_DAY_LIMIT=80`, `EMAIL_MONTH_LIMIT=2000`, `EMAIL_MAX_PER_LISTING=25`, `EMAIL_MAX_PER_USER_PER_DAY=3`. Broadcast BCC în chunk-uri de 40.
 
 ```powershell

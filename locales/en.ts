@@ -316,10 +316,20 @@ const en: TranslationDict = {
     systemHolidayBadge: 'System · holidays',
     systemHolidayMeta: 'Sent by the system on holidays',
     systemHolidayHint:
-      'This template is reserved for automated holiday campaigns. You can edit the copy, but you cannot delete it.',
+      'This template is reserved for holiday campaigns. The scheduler emails it daily around 12:00 (Bucharest) while the send window is open. You can also send it now. You can edit the copy, but you cannot delete it.',
+    sendHoliday: 'Send now',
+    sendHolidayTitle: 'Send this holiday email?',
+    sendHolidayBody:
+      'This emails every eligible user who has not yet received “%{title}” for this campaign year. Already-sent users are skipped. Daily quota still applies.',
+    sendHolidaySent: 'Sent %{sent} email(s). %{remaining} still remaining.',
+    sendHolidayAllSent: 'Everyone eligible has already received this campaign.',
+    sendHolidayInactive: 'This template is inactive, so nothing was sent.',
+    sendHolidayQuota: 'Daily or monthly email quota is used up. Remaining users will be sent later.',
+    sendHolidayNoProvider: 'Email is not configured, so nothing was sent.',
+    sendHolidayPartial: 'Sent %{sent} email(s), with some errors. %{remaining} still remaining.',
     holidayScheduleSection: 'System email schedule',
     holidayScheduleHint:
-      'Holiday templates are emailed automatically at 12:00 (Bucharest) on the holiday date, then continue on following days until every eligible user is reached or the free-tier email limit is hit. Inactive templates are skipped.',
+      'All system holiday templates (Christmas, New Year, Easter, 1 May, 1 December) are emailed automatically from 12:00 (Bucharest) on the holiday date, then continue until every eligible user is reached or the free-tier email limit is hit. Use Send now on a system template to start a campaign immediately. Inactive templates are skipped.',
     holidayScheduleNext: 'Next: %{date} at %{time}',
     holidayScheduleInDays: 'In %{days} days',
     holidayScheduleToday: 'Sending window open (today)',
@@ -406,9 +416,9 @@ const en: TranslationDict = {
     reactivateBody: '%{name} will be able to sign in again.',
     emailSubjectDefault: '[MaterialLoop] Message from administration',
     emailBodyDefault:
-      'Hello,\n\n\n\nBest regards,\nMaterialLoop team\ncontact@materialloop.ro',
+      'Hello,\n\n\n\nBest regards,\nMaterialLoop team\nmada.petru@digitalexplorer.ro',
     emailBodyDefaultMulti:
-      'Hello,\n\n\n\nBest regards,\nMaterialLoop team\ncontact@materialloop.ro',
+      'Hello,\n\n\n\nBest regards,\nMaterialLoop team\nmada.petru@digitalexplorer.ro',
     statUsers: 'Users',
     statActive: 'Active users',
     statAdmins: 'Admins',

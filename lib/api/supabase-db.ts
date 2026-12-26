@@ -33,6 +33,7 @@ import type {
   EmailSendAnalytics,
   EmailSendRecentRow,
   EmailSendSourceStat,
+  HolidayCampaignSendResult,
   ListingDraft,
   ListingStatus,
   ListingViewStats,
@@ -815,6 +816,51 @@ export const supabaseDb = {
     }
     const { error } = await client().from('marketing_ads').delete().eq('id', adId);
     if (error) throw new Error(error.message);
+  },
+
+  async sendHolidayCampaign(campaignKey: string): Promise<HolidayCampaignSendResult> {
+    const me = await this.getSession();
+    assertAnyEntitlement(me, ['marketing.email', 'admin.users.email', 'admin.panel']);
+    const { data: ad, error: adError } = await client()
+      .from('marketing_ads')
+      .select('id, system, campaign_key, active')
+      .eq('campaign_key', campaignKey)
+      .eq('system', true)
+      .maybeSingle();
+    if (adError) throw new Error(adError.message);
+    if (!ad?.system || !ad.campaign_key) {
+      throw new Error('Șablonul de sistem nu a fost găsit.');
+    }
+    if (!ad.active) {
+      throw new Error('Șablonul este inactiv. Activează-l înainte de trimitere.');
+    }
+
+    const { data, error } = await client().functions.invoke('holiday-campaign', {
+      body: { campaignKey },
+    });
+    if (error) {
+      let message = error.message;
+      try {
+        const ctx = (error as { context?: Response }).context;
+        if (ctx && typeof ctx.json === 'function') {
+          const payload = await ctx.json();
+          if (payload && typeof payload === 'object' && payload !== null && 'error' in payload) {
+            message = String((payload as { error: unknown }).error);
+          }
+        }
+      } catch {
+        /* keep invoke error */
+      }
+      throw new Error(message);
+    }
+    const payload = data as {
+      error?: string;
+      results?: HolidayCampaignSendResult[];
+    } | null;
+    if (payload?.error) throw new Error(payload.error);
+    const result = payload?.results?.[0];
+    if (!result) throw new Error('Trimiterea nu a returnat un rezultat.');
+    return result;
   },
 
   async adminGetEmailAnalytics(): Promise<EmailSendAnalytics> {

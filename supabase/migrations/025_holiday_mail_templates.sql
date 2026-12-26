@@ -61,7 +61,7 @@ values
   (
     'a1000000-0000-4000-8000-000000000101',
     '[MaterialLoop] Crăciun fericit!',
-    E'Bună ziua,\n\nÎți urăm un Crăciun liniștit și plin de căldură din partea echipei MaterialLoop.\n\nMulțumim că faci parte din comunitatea care dă o a doua viață materialelor de construcții — mai puțină risipă, mai multă grijă față de șantiere și vecini.\n\nDacă ai surplus peste sărbători sau cauți materiale aproape de tine, aplicația rămâne deschisă: publică un anunț sau explorează oferta din județul tău.\n\nCrăciun fericit!\nEchipa MaterialLoop\nhttps://www.materialloop.website\ncontact@materialloop.ro',
+    E'Bună ziua,\n\nÎți urăm un Crăciun liniștit și plin de căldură din partea echipei MaterialLoop.\n\nMulțumim că faci parte din comunitatea care dă o a doua viață materialelor de construcții — mai puțină risipă, mai multă grijă față de șantiere și vecini.\n\nDacă ai surplus peste sărbători sau cauți materiale aproape de tine, aplicația rămâne deschisă: publică un anunț sau explorează oferta din județul tău.\n\nCrăciun fericit!\nEchipa MaterialLoop\nhttps://www.materialloop.website\nmada.petru@digitalexplorer.ro',
     true,
     null,
     true,
@@ -72,7 +72,7 @@ values
   (
     'a1000000-0000-4000-8000-000000000102',
     '[MaterialLoop] An Nou fericit!',
-    E'Bună ziua,\n\nLa mulți ani din partea MaterialLoop! Îți dorim un an nou cu șantiere bine organizate, materiale folosite la potențial și mai puțină risipă.\n\nÎn noul an poți:\n- publica surplusul rămas pe șantier;\n- găsi materiale aproape de tine, pe județ;\n- contacta vânzători și cumpărători direct din chat.\n\nÎți mulțumim că ești alături de noi. An Nou fericit!\n\nEchipa MaterialLoop\nhttps://www.materialloop.website\ncontact@materialloop.ro',
+    E'Bună ziua,\n\nLa mulți ani din partea MaterialLoop! Îți dorim un an nou cu șantiere bine organizate, materiale folosite la potențial și mai puțină risipă.\n\nÎn noul an poți:\n- publica surplusul rămas pe șantier;\n- găsi materiale aproape de tine, pe județ;\n- contacta vânzători și cumpărători direct din chat.\n\nÎți mulțumim că ești alături de noi. An Nou fericit!\n\nEchipa MaterialLoop\nhttps://www.materialloop.website\nmada.petru@digitalexplorer.ro',
     true,
     null,
     true,
@@ -83,7 +83,7 @@ values
   (
     'a1000000-0000-4000-8000-000000000103',
     '[MaterialLoop] Paște fericit!',
-    E'Bună ziua,\n\nÎți urăm un Paște liniștit, alături de cei dragi, din partea echipei MaterialLoop.\n\nSperăm ca sezonul de primăvară să-ți aducă proiecte reușite — și, dacă rămân materiale după renovări sau șantiere, le poți oferi sau vinde ușor pe platformă, ca să ajungă unde e nevoie.\n\nPaște fericit!\nEchipa MaterialLoop\nhttps://www.materialloop.website\ncontact@materialloop.ro',
+    E'Bună ziua,\n\nÎți urăm un Paște liniștit, alături de cei dragi, din partea echipei MaterialLoop.\n\nSperăm ca sezonul de primăvară să-ți aducă proiecte reușite — și, dacă rămân materiale după renovări sau șantiere, le poți oferi sau vinde ușor pe platformă, ca să ajungă unde e nevoie.\n\nPaște fericit!\nEchipa MaterialLoop\nhttps://www.materialloop.website\nmada.petru@digitalexplorer.ro',
     true,
     null,
     true,
@@ -94,7 +94,7 @@ values
   (
     'a1000000-0000-4000-8000-000000000104',
     '[MaterialLoop] La mulți ani, România! — 1 Decembrie',
-    E'Bună ziua,\n\nDe Ziua Națională a României, îți transmitem un gând bun din partea MaterialLoop.\n\nConstruim împreună o comunitate locală unde materialele de construcții rămase își găsesc locul potrivit — de la un județ la altul, de la un șantier la o renovare.\n\nÎți mulțumim că faci parte din această rețea. La mulți ani, România!\n\nEchipa MaterialLoop\nhttps://www.materialloop.website\ncontact@materialloop.ro',
+    E'Bună ziua,\n\nDe Ziua Națională a României, îți transmitem un gând bun din partea MaterialLoop.\n\nConstruim împreună o comunitate locală unde materialele de construcții rămase își găsesc locul potrivit — de la un județ la altul, de la un șantier la o renovare.\n\nÎți mulțumim că faci parte din această rețea. La mulți ani, România!\n\nEchipa MaterialLoop\nhttps://www.materialloop.website\nmada.petru@digitalexplorer.ro',
     true,
     null,
     true,
@@ -105,7 +105,7 @@ values
   (
     'a1000000-0000-4000-8000-000000000105',
     '[MaterialLoop] Primăvară frumoasă — 1 Mai',
-    E'Bună ziua,\n\nÎți urăm o primăvară energică din partea MaterialLoop!\n\nSezonul cald aduce șantiere și renovări — iar pe platformă găsești (sau oferi) materiale rămase aproape de tine: lemn, izolții, finisaje și altele.\n\nIntră în aplicație, filtrează după județ și ține risipa departe de șantier.\n\nCu drag,\nEchipa MaterialLoop\nhttps://www.materialloop.website\ncontact@materialloop.ro',
+    E'Bună ziua,\n\nÎți urăm o primăvară energică din partea MaterialLoop!\n\nSezonul cald aduce șantiere și renovări — iar pe platformă găsești (sau oferi) materiale rămase aproape de tine: lemn, izolții, finisaje și altele.\n\nIntră în aplicație, filtrează după județ și ține risipa departe de șantier.\n\nCu drag,\nEchipa MaterialLoop\nhttps://www.materialloop.website\nmada.petru@digitalexplorer.ro',
     true,
     null,
     true,

@@ -14,7 +14,10 @@ import {
  * email all eligible users from the matching system marketing_ads template until
  * free-tier day/month caps. Continues on following days (14-day window).
  *
- * Auth: x-holiday-campaign-secret or Bearer secret (falls back to LISTING_ALERT_SECRET).
+ * Auth:
+ * - x-holiday-campaign-secret or Bearer secret (falls back to LISTING_ALERT_SECRET)
+ * - cron_token issued by public.invoke_holiday_campaign_cron()
+ * - logged-in marketing/admin JWT for a single campaignKey (manual send)
  */
 
 const SITE_URL = 'https://www.materialloop.website';
@@ -61,6 +64,63 @@ function authorizeSecret(req: Request) {
   return false;
 }
 
+async function consumeCronTicket(admin: SupabaseClient, token: string) {
+  const trimmed = token.trim();
+  if (!/^[0-9a-f-]{36}$/i.test(trimmed)) return false;
+  const cutoff = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+  const { data, error } = await admin
+    .from('holiday_campaign_cron_tickets')
+    .update({ used_at: new Date().toISOString() })
+    .eq('token', trimmed)
+    .is('used_at', null)
+    .gte('created_at', cutoff)
+    .select('token')
+    .maybeSingle();
+  if (error) throw error;
+  return !!data;
+}
+
+async function authorizeManualUser(admin: SupabaseClient, req: Request) {
+  const authHeader = req.headers.get('Authorization') ?? '';
+  if (!authHeader.toLowerCase().startsWith('bearer ')) return false;
+  const jwt = authHeader.slice(7).trim();
+  if (!jwt || authorizeSecret(req)) return false;
+
+  const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
+  const anonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
+  if (!supabaseUrl || !anonKey) return false;
+
+  const userClient = createClient(supabaseUrl, anonKey, {
+    global: { headers: { Authorization: `Bearer ${jwt}` } },
+  });
+  const {
+    data: { user },
+    error: userError,
+  } = await userClient.auth.getUser();
+  if (userError || !user) return false;
+
+  const { data: profile, error: profileError } = await admin
+    .from('profiles')
+    .select('roles, deactivated_at')
+    .eq('id', user.id)
+    .maybeSingle();
+  if (profileError || !profile || profile.deactivated_at) return false;
+
+  const roles = (profile.roles ?? []) as string[];
+  if (!roles.length) return false;
+  const { data: roleRows, error: roleError } = await admin
+    .from('roles')
+    .select('entitlements')
+    .in('id', roles);
+  if (roleError) throw roleError;
+
+  const entitlements: string[] = [];
+  for (const row of roleRows ?? []) {
+    for (const e of (row.entitlements ?? []) as string[]) entitlements.push(e);
+  }
+  return hasSendEntitlement(entitlements);
+}
+
 function pad2(n: number) {
   return String(n).padStart(2, '0');
 }
@@ -74,6 +134,15 @@ function bucharestYmd(d = new Date()): string {
   }).format(d);
 }
 
+function bucharestHour(d = new Date()): number {
+  const hour = new Intl.DateTimeFormat('en-GB', {
+    timeZone: TZ,
+    hour: '2-digit',
+    hourCycle: 'h23',
+  }).format(d);
+  return Number(hour);
+}
+
 function ymdParts(ymd: string) {
   const [y, m, d] = ymd.split('-').map(Number);
   return { y, m, d };
@@ -81,6 +150,23 @@ function ymdParts(ymd: string) {
 
 function ymdFromParts(y: number, m: number, d: number) {
   return `${y}-${pad2(m)}-${pad2(d)}`;
+}
+
+function hasSendEntitlement(raw: string[]) {
+  const entitlements = new Set<string>();
+  for (const item of raw) {
+    entitlements.add(item);
+    if (item === 'marketing.ads') {
+      entitlements.add('marketing.ads.read');
+      entitlements.add('marketing.ads.write');
+      entitlements.add('marketing.ads.delete');
+    }
+  }
+  return (
+    entitlements.has('marketing.email') ||
+    entitlements.has('admin.panel') ||
+    entitlements.has('admin.users.email')
+  );
 }
 
 function addDaysYmd(ymd: string, days: number): string {
@@ -119,6 +205,23 @@ function holidayDateForYear(key: HolidayKey, year: number): string {
     case 'holiday_easter':
       return orthodoxEasterYmd(year);
   }
+}
+
+/** Prefer the in-window year; otherwise catch up the most recent occurrence. */
+function resolveCampaignYear(key: HolidayKey, todayYmd: string, forceYear?: number) {
+  if (forceYear && forceYear >= 2000 && forceYear <= 2100) return forceYear;
+  const todayYear = ymdParts(todayYmd).y;
+  for (let y = todayYear - 1; y <= todayYear + 1; y += 1) {
+    const holidayDate = holidayDateForYear(key, y);
+    const windowEnd = addDaysYmd(holidayDate, SEND_WINDOW_DAYS);
+    if (cmpYmd(todayYmd, holidayDate) >= 0 && cmpYmd(todayYmd, windowEnd) < 0) {
+      return y;
+    }
+  }
+  for (let y = todayYear; y >= todayYear - 1; y -= 1) {
+    if (cmpYmd(todayYmd, holidayDateForYear(key, y)) >= 0) return y;
+  }
+  return todayYear;
 }
 
 function openCampaignsToday(todayYmd: string) {
@@ -336,17 +439,12 @@ Deno.serve(async (req) => {
       headers: { ...cors, 'Content-Type': 'application/json' },
     });
   }
-  if (!authorizeSecret(req)) {
-    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-      status: 401,
-      headers: { ...cors, 'Content-Type': 'application/json' },
-    });
-  }
-
   try {
     const body = (await req.json().catch(() => ({}))) as {
       forceCampaignKey?: string;
       forceYear?: number;
+      campaignKey?: string;
+      cron_token?: string;
     };
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
@@ -356,6 +454,26 @@ Deno.serve(async (req) => {
     }
     const admin = createClient(supabaseUrl, serviceKey);
 
+    const secretOk = authorizeSecret(req);
+    const cronOk = !secretOk && body.cron_token
+      ? await consumeCronTicket(admin, String(body.cron_token))
+      : false;
+    const manualOk = !secretOk && !cronOk ? await authorizeManualUser(admin, req) : false;
+
+    if (!secretOk && !cronOk && !manualOk) {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+        status: 401,
+        headers: { ...cors, 'Content-Type': 'application/json' },
+      });
+    }
+
+    if (manualOk && !body.campaignKey && !body.forceCampaignKey) {
+      return new Response(JSON.stringify({ error: 'campaignKey required for manual send' }), {
+        status: 400,
+        headers: { ...cors, 'Content-Type': 'application/json' },
+      });
+    }
+
     let email: EmailProvider | null = null;
     try {
       email = createEmailProviderFromEnv();
@@ -364,12 +482,33 @@ Deno.serve(async (req) => {
     }
 
     const todayYmd = bucharestYmd();
+    // Cron runs hourly so DST and a missed noon slot still send the same day.
+    // Automatic cron waits until 12:00 Bucharest; manual/secret sends can run earlier.
+    if (cronOk && bucharestHour() < 12) {
+      return new Response(
+        JSON.stringify({
+          ok: true,
+          todayYmd,
+          message: 'before_send_hour',
+          bucharestHour: bucharestHour(),
+          results: [],
+        }),
+        { headers: { ...cors, 'Content-Type': 'application/json' } },
+      );
+    }
+
     let jobs = openCampaignsToday(todayYmd);
 
-    if (body.forceCampaignKey && HOLIDAY_KEYS.includes(body.forceCampaignKey as HolidayKey)) {
-      const key = body.forceCampaignKey as HolidayKey;
-      const year = body.forceYear ?? ymdParts(todayYmd).y;
+    const forcedKey = body.forceCampaignKey || (manualOk ? body.campaignKey : undefined);
+    if (forcedKey && HOLIDAY_KEYS.includes(forcedKey as HolidayKey)) {
+      const key = forcedKey as HolidayKey;
+      const year = resolveCampaignYear(key, todayYmd, body.forceYear);
       jobs = [{ campaignKey: key, campaignYear: year, holidayDate: holidayDateForYear(key, year) }];
+    } else if (manualOk) {
+      return new Response(JSON.stringify({ error: 'Unknown campaignKey' }), {
+        status: 400,
+        headers: { ...cors, 'Content-Type': 'application/json' },
+      });
     }
 
     if (!jobs.length) {

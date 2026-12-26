@@ -320,10 +320,20 @@ const ro: TranslationDict = {
     systemHolidayBadge: 'Sistem · sărbători',
     systemHolidayMeta: 'Trimis de sistem la sărbători',
     systemHolidayHint:
-      'Acest șablon e rezervat pentru campaniile automate de sărbători. Poți edita textul, dar nu îl poți șterge.',
+      'Acest șablon e rezervat pentru campaniile de sărbători. Programatorul îl trimite zilnic pe la 12:00 (București) cât timp fereastra e deschisă. Poți și să-l trimiți acum. Poți edita textul, dar nu îl poți șterge.',
+    sendHoliday: 'Trimite acum',
+    sendHolidayTitle: 'Trimiți acest email de sărbătoare?',
+    sendHolidayBody:
+      'Se trimite tuturor utilizatorilor eligibili care nu au primit încă „%{title}” pentru anul acestei campanii. Cei deja trimiși sunt săriți. Cota zilnică rămâne aplicată.',
+    sendHolidaySent: 'S-au trimis %{sent} email(uri). Mai rămân %{remaining}.',
+    sendHolidayAllSent: 'Toți utilizatorii eligibili au primit deja această campanie.',
+    sendHolidayInactive: 'Șablonul este inactiv, deci nu s-a trimis nimic.',
+    sendHolidayQuota: 'Cota zilnică sau lunară de emailuri e epuizată. Restul se trimit mai târziu.',
+    sendHolidayNoProvider: 'Emailul nu e configurat, deci nu s-a trimis nimic.',
+    sendHolidayPartial: 'S-au trimis %{sent} email(uri), cu unele erori. Mai rămân %{remaining}.',
     holidayScheduleSection: 'Program emailuri de sistem',
     holidayScheduleHint:
-      'Șabloanele de sărbători se trimit automat la 12:00 (București) în ziua sărbătorii, apoi continuă în zilele următoare până ajung la toți utilizatorii eligibili sau se atinge limita planului gratuit. Șabloanele inactive sunt sărite.',
+      'Toate șabloanele de sistem (Crăciun, Anul Nou, Paște, 1 Mai, 1 Decembrie) se trimit automat de la 12:00 (București) în ziua sărbătorii, apoi continuă până ajung la toți utilizatorii eligibili sau se atinge limita planului gratuit. Folosește Trimite acum pe un șablon de sistem ca să pornești campania imediat. Șabloanele inactive sunt sărite.',
     holidayScheduleNext: 'Următoarea: %{date} la %{time}',
     holidayScheduleInDays: 'Peste %{days} zile',
     holidayScheduleToday: 'Fereastră de trimitere deschisă (azi)',
@@ -409,9 +419,9 @@ const ro: TranslationDict = {
     reactivateBody: '%{name} se va putea autentifica din nou.',
     emailSubjectDefault: '[MaterialLoop] Mesaj de la administrație',
     emailBodyDefault:
-      'Bună ziua,\n\n\n\nCu drag,\nEchipa MaterialLoop\ncontact@materialloop.ro',
+      'Bună ziua,\n\n\n\nCu drag,\nEchipa MaterialLoop\nmada.petru@digitalexplorer.ro',
     emailBodyDefaultMulti:
-      'Bună ziua,\n\n\n\nCu drag,\nEchipa MaterialLoop\ncontact@materialloop.ro',
+      'Bună ziua,\n\n\n\nCu drag,\nEchipa MaterialLoop\nmada.petru@digitalexplorer.ro',
     statUsers: 'Utilizatori',
     statActive: 'Utilizatori activi',
     statAdmins: 'Admini',

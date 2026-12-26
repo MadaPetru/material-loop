@@ -54,6 +54,7 @@ type PendingAction =
   | { type: 'deactivate'; user: Profile; deactivated: boolean }
   | { type: 'deleteRole'; role: RoleDefinition }
   | { type: 'deleteAd'; ad: MarketingAd }
+  | { type: 'sendHoliday'; ad: MarketingAd }
   | null;
 
 export function generateMetadata() {
@@ -104,6 +105,7 @@ export default function AdminScreen() {
   const [emailAnalytics, setEmailAnalytics] = useState<EmailSendAnalytics | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingAction>(null);
@@ -149,6 +151,7 @@ export default function AdminScreen() {
     }
     setLoading(true);
     setError(null);
+    setNotice(null);
     try {
       const catalog = await marketplace.loadRoleCatalog();
       setRoles(catalog);
@@ -490,6 +493,7 @@ export default function AdminScreen() {
           : pending.ad.id,
     );
     setError(null);
+    setNotice(null);
     try {
       if (pending.type === 'deactivate') {
         const updated = await marketplace.adminUpdateUser(pending.user.id, {
@@ -501,6 +505,40 @@ export default function AdminScreen() {
         await marketplace.deleteRole(pending.role.id);
         setRoles(await marketplace.listRoles());
         await refresh();
+      } else if (pending.type === 'sendHoliday') {
+        const campaignKey = pending.ad.campaignKey;
+        if (!campaignKey) throw new Error(t('admin.sendHolidayInactive'));
+        const result = await marketplace.sendHolidayCampaign(campaignKey);
+        if (result.skipped === 'all_sent') {
+          setNotice(t('admin.sendHolidayAllSent'));
+        } else if (result.skipped === 'inactive_or_missing_template') {
+          setNotice(t('admin.sendHolidayInactive'));
+        } else if (result.skipped === 'quota_exhausted') {
+          setNotice(t('admin.sendHolidayQuota'));
+        } else if (result.skipped === 'email_provider_missing' || result.skipped === 'missing_EMAIL_FROM_or_SMTP_USER') {
+          setNotice(t('admin.sendHolidayNoProvider'));
+        } else if (result.errors?.length) {
+          setNotice(
+            t('admin.sendHolidayPartial', {
+              sent: String(result.emailSent),
+              remaining: String(result.remaining),
+            }),
+          );
+        } else {
+          setNotice(
+            t('admin.sendHolidaySent', {
+              sent: String(result.emailSent),
+              remaining: String(result.remaining),
+            }),
+          );
+        }
+        if (canSeeEmailAnalytics) {
+          try {
+            setEmailAnalytics(await marketplace.adminGetEmailAnalytics());
+          } catch {
+            /* analytics refresh is optional */
+          }
+        }
       } else {
         await marketplace.deleteMarketingAd(pending.ad.id);
         setAds(await marketplace.listMarketingAds());
@@ -532,6 +570,13 @@ export default function AdminScreen() {
         confirm: t('admin.deleteRole'),
       };
     }
+    if (pending.type === 'sendHoliday') {
+      return {
+        title: t('admin.sendHolidayTitle'),
+        message: t('admin.sendHolidayBody', { title: pending.ad.title }),
+        confirm: t('admin.sendHoliday'),
+      };
+    }
     return {
       title: t('admin.deleteAdTitle'),
       message: t('admin.deleteAdBody', { title: pending.ad.title }),
@@ -547,6 +592,7 @@ export default function AdminScreen() {
       <Text style={styles.title}>{t('admin.title')}</Text>
       <Text style={styles.sub}>{t('admin.sub')}</Text>
       {error ? <ErrorBanner message={error} /> : null}
+      {notice ? <Text style={styles.hint}>{notice}</Text> : null}
 
       <View style={styles.segments}>
         {sections.map((s) => (
@@ -1107,6 +1153,15 @@ export default function AdminScreen() {
                 {ad.body || '—'}
               </Text>
               <View style={styles.cardActions}>
+                {canOutreach && ad.system && ad.campaignKey ? (
+                  <Button
+                    label={busyId === ad.id ? t('common.loading') : t('admin.sendHoliday')}
+                    compact
+                    disabled={!ad.active || busyId === ad.id}
+                    onPress={() => setPending({ type: 'sendHoliday', ad })}
+                    style={styles.action}
+                  />
+                ) : null}
                 {canOutreach ? (
                   <Button
                     label={t('admin.useTemplate')}

@@ -34,6 +34,7 @@ import type {
   Listing,
   ListingDraft,
   ListingPhoto,
+  HolidayCampaignSendResult,
   ListingViewStats,
   ListingWithRelations,
   MarketingAd,
@@ -357,6 +358,15 @@ export const demoDb = {
     }
     state.ads = state.ads.filter((a) => a.id !== adId);
     await save();
+  },
+
+  async sendHolidayCampaign(campaignKey: string): Promise<HolidayCampaignSendResult> {
+    const me = await this.getSession();
+    assertAnyEntitlement(me, ['marketing.email', 'admin.users.email', 'admin.panel']);
+    const state = await load();
+    const ad = state.ads.find((a) => a.system && a.campaignKey === campaignKey);
+    if (!ad) throw new Error('Șablonul de sistem nu a fost găsit.');
+    throw new Error('Trimiterea emailurilor de sărbători necesită Supabase.');
   },
 
   async getSession() {

@@ -13,7 +13,7 @@ Publică primul anunț din tab-ul Vinde și ajungi rapid la cumpărători din zo
 
 Cu drag,
 Echipa MaterialLoop
-contact@materialloop.ro`,
+mada.petru@digitalexplorer.ro`,
     active: true,
     system: false,
     campaignKey: null,
@@ -35,7 +35,7 @@ Poți edita anunțul oricând din Vinde → Anunțurile mele.
 
 Cu drag,
 Echipa MaterialLoop
-contact@materialloop.ro`,
+mada.petru@digitalexplorer.ro`,
     active: true,
     system: false,
     campaignKey: null,
@@ -54,7 +54,7 @@ Intră în aplicație, filtrează după județ și contactează vânzătorul dir
 
 Cu drag,
 Echipa MaterialLoop
-contact@materialloop.ro`,
+mada.petru@digitalexplorer.ro`,
     active: true,
     system: false,
     campaignKey: null,
@@ -73,7 +73,7 @@ Dacă mai e valabil, răspunde pe email sau din mesajele aplicației ca să fina
 
 Cu drag,
 Echipa MaterialLoop
-contact@materialloop.ro`,
+mada.petru@digitalexplorer.ro`,
     active: true,
     system: false,
     campaignKey: null,
@@ -92,7 +92,7 @@ Revino în aplicație când vrei să cumperi sau să vinzi surplusuri de materia
 
 Cu drag,
 Echipa MaterialLoop
-contact@materialloop.ro`,
+mada.petru@digitalexplorer.ro`,
     active: true,
     system: false,
     campaignKey: null,
@@ -114,7 +114,7 @@ Dacă ai surplus peste sărbători sau cauți materiale aproape de tine, aplica�
 Crăciun fericit!
 Echipa MaterialLoop
 https://www.materialloop.website
-contact@materialloop.ro`,
+mada.petru@digitalexplorer.ro`,
     active: true,
     system: true,
     campaignKey: 'holiday_christmas',
@@ -138,7 +138,7 @@ La mulți ani din partea MaterialLoop! Îți dorim un an nou cu șantiere bine o
 
 Echipa MaterialLoop
 https://www.materialloop.website
-contact@materialloop.ro`,
+mada.petru@digitalexplorer.ro`,
     active: true,
     system: true,
     campaignKey: 'holiday_new_year',
@@ -158,7 +158,7 @@ Sperăm ca sezonul de primăvară să-ți aducă proiecte reușite — și, dac�
 Paște fericit!
 Echipa MaterialLoop
 https://www.materialloop.website
-contact@materialloop.ro`,
+mada.petru@digitalexplorer.ro`,
     active: true,
     system: true,
     campaignKey: 'holiday_easter',
@@ -179,7 +179,7 @@ Construim împreună o comunitate locală unde materialele de construcții răma
 
 Echipa MaterialLoop
 https://www.materialloop.website
-contact@materialloop.ro`,
+mada.petru@digitalexplorer.ro`,
     active: true,
     system: true,
     campaignKey: 'holiday_national_day',
@@ -201,7 +201,7 @@ Intră în aplicație, filtrează după județ și ține risipa departe de șant
 Cu drag,
 Echipa MaterialLoop
 https://www.materialloop.website
-contact@materialloop.ro`,
+mada.petru@digitalexplorer.ro`,
     active: true,
     system: true,
     campaignKey: 'holiday_labour_day',

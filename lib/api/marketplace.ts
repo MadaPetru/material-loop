@@ -3,6 +3,7 @@ import { demoDb } from './demo-db';
 import { supabaseDb } from './supabase-db';
 import type {
   EmailSendAnalytics,
+  HolidayCampaignSendResult,
   ListingDraft,
   ListingViewStats,
   Profile,
@@ -68,6 +69,8 @@ export const marketplace = {
     active: boolean;
   }) => api.upsertMarketingAd(input),
   deleteMarketingAd: (adId: string) => api.deleteMarketingAd(adId),
+  sendHolidayCampaign: (campaignKey: string) =>
+    api.sendHolidayCampaign(campaignKey) as Promise<HolidayCampaignSendResult>,
   getProfile: (userId: string) => api.getProfile(userId),
   search: (filters?: SearchFilters) => api.search(filters),
   getListing: (id: string, center?: { lat: number; lng: number }) => api.getListing(id, center),
